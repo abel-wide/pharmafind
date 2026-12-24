@@ -45,7 +45,7 @@ class LanguageService extends ChangeNotifier {
 
   static const Map<String, Map<String, String>> _translations = {
     // App & Navigation
-    'app_name': {'en': 'PharmaFind', 'am': 'ፋርማፋይንድ'},
+    'app_name': {'en': 'PharmaFind', 'am': 'መድኃኒት መፈለጊያ'},
     'app_subtitle': {
       'en': 'Pharmacy & Medicine Discovery',
       'am': 'የፋርማሲ እና የመድኃኒት መፈለጊያ'
@@ -77,12 +77,12 @@ class LanguageService extends ChangeNotifier {
       'en': 'Pharmacy Marketing, Locator & Medicine Availability',
       'am': 'የፋርማሲ ማስታወቂያ፣ መገኛ እና የመድኃኒት ክምችት መተግበሪያ'
     },
-    'about_title': {'en': 'About PharmaFind', 'am': 'ስለ ፋርማፋይንድ'},
+    'about_title': {'en': 'About PharmaFind', 'am': 'ስለ መድኃኒት መፈለጊያ'},
     'about_desc': {
       'en':
           'PharmaFind helps people discover participating pharmacies, search medicine availability in real time, and view directions and contact information before travelling.',
       'am':
-          'ፋርማፋይንድ ሰዎች ተሳታፊ ፋርማሲዎችን እንዲያገኙ፣ የመድኃኒቶችን ክምችት በቀጥታ እንዲፈልጉ፣ እና ከመጓዛቸው በፊት አቅጣጫና የስልክ አድራሻ እንዲመለከቱ ይረዳል።'
+          'ይህ መተግበሪያ ሰዎች ተሳታፊ መድኃኒት ቤቶችን እንዲያገኙ፣ የመድኃኒቶችን ክምችት በቀጥታ እንዲፈልጉ፣ እና ከመጓዛቸው በፊት አቅጣጫና የስልክ አድራሻ እንዲመለከቱ ይረዳል።'
     },
     'feat_search_title': {
       'en': 'Medicine Search & Stock Availability',
@@ -130,7 +130,7 @@ class LanguageService extends ChangeNotifier {
       'en': 'Saved Medicines & Pharmacies',
       'am': 'የተቀመጡ መድኃኒቶች እና ፋርማሲዎች'
     },
-    'about_tooltip': {'en': 'About PharmaFind', 'am': 'ስለ ፋርማፋይንድ'},
+    'about_tooltip': {'en': 'About PharmaFind', 'am': 'ስለ መድኃኒት መፈለጊያ'},
     'find_essential_medicines': {
       'en': 'Find Essential Medicines',
       'am': 'አስፈላጊ መድኃኒቶችን ይፈልጉ'
@@ -199,7 +199,7 @@ class LanguageService extends ChangeNotifier {
       'en':
           'PharmaFind is a pharmacy locator and availability marketing service. It does not sell medicines, diagnose health conditions, or replace professional consultation. Availability is pharmacy-reported and may change; please call the pharmacy before travelling.',
       'am':
-          'ፋርማፋይንድ የፋርማሲ መገኛ እና የመድኃኒት ክምችት ማሳወቂያ አገልግሎት ነው። መድኃኒት አይሸጥም፣ በሽታ አይመረምርም፣ እንዲሁም የሐኪም ምክርን አይተካም። ክምችቱ በፋርማሲዎች የሚሞላ ስለሆነ ከመሄድዎ በፊት ይደውሉ።'
+          'መድኃኒት መፈለጊያ የመድኃኒት ቤቶች መገኛ እና የመድኃኒት ክምችት ማሳወቂያ አገልግሎት ነው። መድኃኒት አይሸጥም፣ በሽታ አይመረምርም፣ እንዲሁም የሐኪም ምክርን አይተካም። ክምችቱ በመድኃኒት ቤቶች የሚሞላ ስለሆነ ከመሄድዎ በፊት ይደውሉ።'
     },
     'notice_compact': {
       'en':
@@ -208,7 +208,7 @@ class LanguageService extends ChangeNotifier {
     },
     'no_match_title': {
       'en': 'No Matching Listing Found on PharmaFind',
-      'am': 'በፋርማፋይንድ ላይ ተዛማጅ መረጃ አልተገኘም'
+      'am': 'በመድኃኒት መፈለጊያው ላይ ተዛማጅ መረጃ አልተገኘም'
     },
     'status_available': {'en': 'Available', 'am': 'ይገኛል'},
     'status_limited': {'en': 'Limited Availability', 'am': 'ውስን ክምችት'},
@@ -282,7 +282,7 @@ class LanguageService extends ChangeNotifier {
     'turn_by_turn': {'en': 'Turn-by-Turn Directions', 'am': 'የአቅጣጫ መመሪያ'},
 
     // Auth & Customer
-    'sign_in_title': {'en': 'Sign In to PharmaFind', 'am': 'ወደ ፋርማፋይንድ ይግቡ'},
+    'sign_in_title': {'en': 'Sign In to PharmaFind', 'am': 'ወደ መድኃኒት መፈለጊያ ይግቡ'},
     'create_account': {'en': 'Create Account', 'am': 'መለያ ይፍጠሩ'},
     'email_label': {'en': 'Email Address', 'am': 'ኢሜይል አድራሻ'},
     'password_label': {'en': 'Password', 'am': 'የይለፍ ቃል'},

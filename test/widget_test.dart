@@ -26,7 +26,8 @@ void main() {
     // Switch to Amharic on Welcome screen and verify pure Amharic
     await tester.tap(find.text('አማርኛ'));
     await tester.pumpAndSettle();
-    expect(find.text('ስለ ፋርማፋይንድ'), findsOneWidget);
+    expect(find.text('መድኃኒት መፈለጊያ'), findsOneWidget);
+    expect(find.text('ስለ መድኃኒት መፈለጊያ'), findsOneWidget);
     expect(find.text('ወደ መተግበሪያው ቀጥል'), findsOneWidget);
 
     // Switch back to English and tap Get Started
