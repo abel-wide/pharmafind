@@ -1,0 +1,145 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:pharmafind/models/user_model.dart';
+import 'package:pharmafind/models/pharmacy_model.dart';
+import 'package:pharmafind/models/medicine_model.dart';
+import 'package:pharmafind/models/listing_model.dart';
+import 'package:pharmafind/services/database_service.dart';
+import 'package:pharmafind/services/auth_service.dart';
+import 'package:pharmafind/services/location_service.dart';
+
+void main() {
+  group('Section 3.13 Testing and Acceptance Criteria Verification', () {
+    late DatabaseService db;
+    late AuthService auth;
+    late LocationService location;
+
+    setUp(() {
+      db = DatabaseService();
+      auth = AuthService();
+      location = LocationService();
+    });
+
+    test('Test 1 [FR-01]: Visitor searches without signing in', () {
+      expect(auth.currentUser.role, equals(UserRole.visitor));
+      // Public search remains available and returns results without requiring auth
+      final results = db.searchMedicines(query: 'Amoxicillin');
+      expect(results.isNotEmpty, isTrue);
+      expect(results.first.genericName, equals('Amoxicillin'));
+    });
+
+    test('Test 2 [FR-06]: Unapproved and suspended pharmacies are excluded from public search', () {
+      final activePharmacies = db.getActivePharmacies();
+
+      // Ensure pending and suspended pharmacies exist in DB
+      final pendingPharm = db.getPharmacy('pharm_pending');
+      final suspendedPharm = db.getPharmacy('pharm_suspended');
+
+      expect(pendingPharm, isNotNull);
+      expect(pendingPharm!.status, equals(PharmacyStatus.pending));
+
+      expect(suspendedPharm, isNotNull);
+      expect(suspendedPharm!.status, equals(PharmacyStatus.suspended));
+
+      // But neither must appear in active public results
+      expect(activePharmacies.any((p) => p.id == 'pharm_pending'), isFalse);
+      expect(activePharmacies.any((p) => p.id == 'pharm_suspended'), isFalse);
+
+      // Verify listing on unapproved pharmacy is excluded from public medicine listings
+      final listings = db.getActiveListingsForMedicine('med_1');
+      expect(listings.any((item) => (item['pharmacy'] as Pharmacy).id == 'pharm_pending'), isFalse);
+    });
+
+    test('Test 3 [FR-07]: Representative cannot update another pharmacy listing', () {
+      final repUser = AuthService.pharmacyRepUser; // linked to pharm_1
+      expect(repUser.linkedPharmacyId, equals('pharm_1'));
+
+      // Find a listing belonging to another pharmacy (pharm_2)
+      final otherPharmacyListing = db.listings.firstWhere((l) => l.pharmacyId == 'pharm_2');
+
+      // Attempt update as repUser
+      final result = db.updateListingAvailability(
+        listingId: otherPharmacyListing.id,
+        newStatus: AvailabilityStatus.unavailable,
+        updatingUser: repUser,
+      );
+
+      // Must be denied
+      expect(result, isFalse);
+    });
+
+    test('Test 4 [FR-10 & FR-11]: Authorized update records timestamp and user', () {
+      final repUser = AuthService.pharmacyRepUser; // linked to pharm_1
+      final listing = db.listings.firstWhere((l) => l.pharmacyId == 'pharm_1');
+
+      final beforeTime = DateTime.now().subtract(const Duration(seconds: 1));
+
+      final success = db.updateListingAvailability(
+        listingId: listing.id,
+        newStatus: AvailabilityStatus.limited,
+        updatingUser: repUser,
+      );
+
+      expect(success, isTrue);
+      final updatedListing = db.getListing(listing.id)!;
+      expect(updatedListing.status, equals(AvailabilityStatus.limited));
+      expect(updatedListing.updatedByUserId, equals(repUser.id));
+      expect(updatedListing.lastUpdated.isAfter(beforeTime), isTrue);
+    });
+
+    test('Test 5 [Section 3.7 Business Rules]: Unknown manufacturing country displays "Not confirmed"', () {
+      final medUnknownCountry = db.getMedicine('med_8'); // Ibuprofen
+      expect(medUnknownCountry, isNotNull);
+      expect(medUnknownCountry!.manufacturingCountry, isNull);
+      expect(medUnknownCountry.countryDisplay, equals('Not confirmed'));
+      expect(medUnknownCountry.isCountryConfirmed, isFalse);
+
+      final medConfirmed = db.getMedicine('med_1'); // Amoxicillin UK
+      expect(medConfirmed, isNotNull);
+      expect(medConfirmed!.countryDisplay, equals('United Kingdom'));
+      expect(medConfirmed.isCountryConfirmed, isTrue);
+    });
+
+    test('Test 6 [Section 3.7 Business Rules]: Listing older than freshness period triggers warning', () {
+      // Outdated listing: list_3 is set to 5 days ago (> 48 hours)
+      final outdatedListing = db.getListing('list_3');
+      expect(outdatedListing, isNotNull);
+      expect(outdatedListing!.needsFreshnessWarning, isTrue);
+      expect(outdatedListing.isFresh(), isFalse);
+
+      // Fresh listing: list_1 is set to 1.5 hours ago
+      final freshListing = db.getListing('list_1');
+      expect(freshListing, isNotNull);
+      expect(freshListing!.needsFreshnessWarning, isFalse);
+      expect(freshListing.isFresh(), isTrue);
+    });
+
+    test('Test 7 [FR-16]: Manual area selection functions without GPS', () {
+      expect(location.availableAreas.contains('Downtown / City Center'), isTrue);
+      location.setSelectedArea('Medical District');
+      expect(location.currentSelectedArea, equals('Medical District'));
+
+      final filteredPharmacies = db.getActivePharmacies(areaFilter: 'Medical District');
+      for (final p in filteredPharmacies) {
+        expect(p.area, equals('Medical District'));
+      }
+    });
+
+    test('Test 8 [FR-20]: Educational content requires reviewer approval', () {
+      final pendingProduct = db.getMedicine('med_9'); // Ciprofloxacin
+      expect(pendingProduct, isNotNull);
+      expect(pendingProduct!.hasApprovedEducationalInfo, isFalse);
+
+      // Content reviewer approves it
+      final reviewer = AuthService.reviewerUser;
+      final approved = db.reviewEducationalContent(
+        medicineId: pendingProduct.id,
+        status: ReviewStatus.approved,
+        reviewerUser: reviewer,
+      );
+
+      expect(approved, isTrue);
+      final refreshed = db.getMedicine('med_9')!;
+      expect(refreshed.hasApprovedEducationalInfo, isTrue);
+    });
+  });
+}

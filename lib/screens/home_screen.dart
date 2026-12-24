@@ -1,0 +1,711 @@
+import 'package:flutter/material.dart';
+import '../services/auth_service.dart';
+import '../services/database_service.dart';
+import '../services/location_service.dart';
+import '../models/user_model.dart';
+import '../models/listing_model.dart';
+import '../widgets/disclaimer_banner.dart';
+import 'search/medicine_search_screen.dart';
+import 'search/medicine_detail_screen.dart';
+import 'pharmacy/pharmacy_list_screen.dart';
+import 'pharmacy/pharmacy_detail_screen.dart';
+import 'rep/pharmacy_dashboard_screen.dart';
+import 'rep/pharmacy_registration_screen.dart';
+import 'admin/admin_dashboard_screen.dart';
+import 'reviewer/content_review_screen.dart';
+import 'customer/saved_items_screen.dart';
+import 'splash_welcome_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  final AuthService authService;
+  final DatabaseService dbService;
+  final LocationService locationService;
+
+  const HomeScreen({
+    super.key,
+    required this.authService,
+    required this.dbService,
+    required this.locationService,
+  });
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _navigateToSearch({String initialQuery = '', String? category}) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => MedicineSearchScreen(
+          authService: widget.authService,
+          dbService: widget.dbService,
+          locationService: widget.locationService,
+          initialQuery: initialQuery,
+          initialCategory: category,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final user = widget.authService.currentUser;
+    final activePharmacies = widget.dbService.getActivePharmacies();
+    final allMedicines = widget.dbService.medicines;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: const Color(0xFF0F766E),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(Icons.local_pharmacy, color: Colors.white, size: 20),
+            ),
+            const SizedBox(width: 10),
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'PharmaFind',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                Text(
+                  'Pharmacy & Medicine Discovery',
+                  style: TextStyle(fontSize: 10, color: Colors.grey),
+                ),
+              ],
+            ),
+          ],
+        ),
+        actions: [
+          // Manual Area Selector (FR-16)
+          PopupMenuButton<String>(
+            tooltip: 'Select Area',
+            icon: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.location_on, size: 18, color: Color(0xFF0F766E)),
+                const SizedBox(width: 4),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 90),
+                  child: Text(
+                    widget.locationService.currentSelectedArea.split(' ').first,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                  ),
+                ),
+                const Icon(Icons.arrow_drop_down, size: 16),
+              ],
+            ),
+            onSelected: (area) {
+              setState(() {
+                widget.locationService.setSelectedArea(area);
+              });
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Search Area filtered to: $area'),
+                  duration: const Duration(seconds: 1),
+                ),
+              );
+            },
+            itemBuilder: (context) {
+              return widget.locationService.availableAreas.map((area) {
+                final isSelected = area == widget.locationService.currentSelectedArea;
+                return PopupMenuItem(
+                  value: area,
+                  child: Row(
+                    children: [
+                      Icon(
+                        isSelected ? Icons.check_circle : Icons.circle_outlined,
+                        size: 16,
+                        color: isSelected ? const Color(0xFF0F766E) : Colors.grey,
+                      ),
+                      const SizedBox(width: 8),
+                      Text(area, style: TextStyle(fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
+                    ],
+                  ),
+                );
+              }).toList();
+            },
+          ),
+          // Saved Items shortcut for registered customers
+          if (widget.authService.canBookmarkOrReport)
+            IconButton(
+              tooltip: 'Saved Medicines & Pharmacies',
+              icon: const Icon(Icons.bookmark_border_rounded),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => SavedItemsScreen(
+                      authService: widget.authService,
+                      dbService: widget.dbService,
+                    ),
+                  ),
+                );
+              },
+            ),
+          // About PharmaFind screen button
+          IconButton(
+            tooltip: 'About PharmaFind',
+            icon: const Icon(Icons.info_outline_rounded, color: Color(0xFF0F766E)),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const SplashWelcomeScreen(),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async {
+          setState(() {});
+        },
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Medical Disclaimer Banner (Mandatory per section 1.1 & 3.14)
+              const MedicalDisclaimerBanner(),
+
+              // Search Box Header
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF0F766E), Color(0xFF115E59)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: const Color(0xFF0F766E).withOpacity(0.2),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Find Essential Medicines',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Search generic or brand names to locate participating pharmacies reporting stock.',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    InkWell(
+                      onTap: () => _navigateToSearch(),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.search, color: Color(0xFF0F766E)),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                'e.g. Amoxicillin, Paracetamol, Ventolin...',
+                                style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFCCFBF1),
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: const Text(
+                                'SEARCH',
+                                style: TextStyle(
+                                  color: Color(0xFF0F766E),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Role Specific Action Shortcuts
+              _buildRoleSpecificShortcuts(context, user),
+
+              // Categories Section
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Medicine Categories',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    TextButton(
+                      onPressed: () => _navigateToSearch(),
+                      child: const Text('View All', style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
+              ),
+              SizedBox(
+                height: 40,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  children: [
+                    _buildCategoryChip('Antibiotics', Icons.biotech),
+                    _buildCategoryChip('Analgesics', Icons.healing),
+                    _buildCategoryChip('Antidiabetic', Icons.bloodtype),
+                    _buildCategoryChip('Respiratory', Icons.air),
+                    _buildCategoryChip('Gastrointestinal', Icons.medication),
+                    _buildCategoryChip('Antihistamine', Icons.shield),
+                    _buildCategoryChip('Cardiovascular', Icons.favorite),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 16),
+
+              // Commonly Searched Essential Medicines
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Common Essential Medicines',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    TextButton(
+                      onPressed: () => _navigateToSearch(),
+                      child: const Text('Browse Full List', style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
+              ),
+
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: allMedicines.take(4).length,
+                itemBuilder: (context, index) {
+                  final med = allMedicines[index];
+                  final listings = widget.dbService.getActiveListingsForMedicine(med.id);
+                  final availableCount = listings.where(
+                    (l) => l['listing'].status == AvailabilityStatus.available,
+                  ).length;
+
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    elevation: 0.5,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      side: BorderSide(color: Colors.grey.shade200),
+                    ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                      title: Text(
+                        '${med.genericName} (${med.brandName})',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 2),
+                          Text(
+                            '${med.strength} • ${med.dosageForm} • ${med.manufacturer}',
+                            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Icon(
+                                availableCount > 0 ? Icons.check_circle : Icons.info_outline,
+                                size: 14,
+                                color: availableCount > 0 ? const Color(0xFF0F766E) : Colors.orange,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                availableCount > 0
+                                    ? 'Reported available at $availableCount participating ${availableCount == 1 ? "pharmacy" : "pharmacies"}'
+                                    : 'Check listings for current status',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: availableCount > 0 ? const Color(0xFF0F766E) : Colors.grey.shade800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      trailing: const Icon(Icons.chevron_right, color: Colors.grey),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => MedicineDetailScreen(
+                              medicine: med,
+                              authService: widget.authService,
+                              dbService: widget.dbService,
+                              locationService: widget.locationService,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+
+              const SizedBox(height: 16),
+
+              // Participating Pharmacies Section
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text(
+                      'Participating Pharmacies',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => PharmacyListScreen(
+                              authService: widget.authService,
+                              dbService: widget.dbService,
+                              locationService: widget.locationService,
+                            ),
+                          ),
+                        );
+                      },
+                      child: const Text('View Locator & Map', style: TextStyle(fontSize: 12)),
+                    ),
+                  ],
+                ),
+              ),
+
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                itemCount: activePharmacies.take(3).length,
+                itemBuilder: (context, index) {
+                  final pharm = activePharmacies[index];
+                  final listings = widget.dbService.getListingsForPharmacy(pharm.id);
+                  final distance = widget.locationService.formatDistance(pharm.latitude, pharm.longitude);
+
+                  return Card(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    elevation: 0.5,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      side: BorderSide(color: Colors.grey.shade200),
+                    ),
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        backgroundColor: Color(0xFFCCFBF1),
+                        child: Icon(Icons.storefront, color: Color(0xFF0F766E)),
+                      ),
+                      title: Text(
+                        pharm.name,
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('${pharm.area} • $distance', style: TextStyle(fontSize: 12, color: Colors.grey.shade700)),
+                          Text(pharm.openingHours, style: TextStyle(fontSize: 11, color: Colors.grey.shade600)),
+                        ],
+                      ),
+                      trailing: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          '${listings.length} items',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => PharmacyDetailScreen(
+                              pharmacy: pharm,
+                              authService: widget.authService,
+                              dbService: widget.dbService,
+                              locationService: widget.locationService,
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+
+              const SizedBox(height: 24),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryChip(String title, IconData icon) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ActionChip(
+        avatar: Icon(icon, size: 14, color: const Color(0xFF0F766E)),
+        label: Text(title, style: const TextStyle(fontSize: 12)),
+        backgroundColor: Colors.white,
+        side: BorderSide(color: Colors.grey.shade300),
+        onPressed: () => _navigateToSearch(category: title),
+      ),
+    );
+  }
+
+  Widget _buildRoleSpecificShortcuts(BuildContext context, User user) {
+    if (user.isAdmin) {
+      return Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFEF2F2),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFFFECACA)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.admin_panel_settings, color: Color(0xFFB91C1C)),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Administrator Workspace Active',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF991B1B)),
+                  ),
+                  Text(
+                    'Review pharmacy registrations & moderate reports.',
+                    style: TextStyle(fontSize: 11, color: Color(0xFF7F1D1D)),
+                  ),
+                ],
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFB91C1C),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              ),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => AdminDashboardScreen(
+                      authService: widget.authService,
+                      dbService: widget.dbService,
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Admin Panel', style: TextStyle(fontSize: 11)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (user.isPharmacyRep) {
+      return Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFF0FDF4),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFFBBF7D0)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.business_center, color: Color(0xFF15803D)),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Pharmacy Representative Portal',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF166534)),
+                  ),
+                  Text(
+                    'Manage your stock listings and availability status.',
+                    style: TextStyle(fontSize: 11, color: Color(0xFF14532D)),
+                  ),
+                ],
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF15803D),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              ),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => PharmacyDashboardScreen(
+                      authService: widget.authService,
+                      dbService: widget.dbService,
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Manage Stock', style: TextStyle(fontSize: 11)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (user.isContentReviewer) {
+      return Container(
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFAF5FF),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: const Color(0xFFE9D5FF)),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.rate_review, color: Color(0xFF7E22CE)),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Content Reviewer Portal',
+                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF6B21A8)),
+                  ),
+                  Text(
+                    'Verify educational medicine information before publishing.',
+                    style: TextStyle(fontSize: 11, color: Color(0xFF581C87)),
+                  ),
+                ],
+              ),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF7E22CE),
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              ),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ContentReviewScreen(
+                      authService: widget.authService,
+                      dbService: widget.dbService,
+                    ),
+                  ),
+                );
+              },
+              child: const Text('Review Queue', style: TextStyle(fontSize: 11)),
+            ),
+          ],
+        ),
+      );
+    }
+
+    // Default visitor / customer: Option to Register Pharmacy
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8FAFC),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.add_business, color: Color(0xFF0F766E)),
+          const SizedBox(width: 10),
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Are you a Pharmacy Owner?',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+                Text(
+                  'Promote your pharmacy and list medicine availability.',
+                  style: TextStyle(fontSize: 11, color: Colors.grey),
+                ),
+              ],
+            ),
+          ),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            ),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => PharmacyRegistrationScreen(
+                    authService: widget.authService,
+                    dbService: widget.dbService,
+                    locationService: widget.locationService,
+                  ),
+                ),
+              );
+            },
+            child: const Text('Register', style: TextStyle(fontSize: 11)),
+          ),
+        ],
+      ),
+    );
+  }
+}
