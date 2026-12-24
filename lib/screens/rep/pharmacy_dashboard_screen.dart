@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
 import '../../services/database_service.dart';
+import '../../services/language_service.dart';
 import '../../models/user_model.dart';
 import '../../models/pharmacy_model.dart';
 import '../../models/listing_model.dart';
@@ -21,10 +22,11 @@ class PharmacyDashboardScreen extends StatelessWidget {
     final user = authService.currentUser;
     final pharmacyId = user.linkedPharmacyId;
     final pharmacy = pharmacyId != null ? dbService.getPharmacy(pharmacyId) : null;
+    final lang = LanguageService();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pharmacy Portal', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(lang.t('rep_dashboard_title'), style: const TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

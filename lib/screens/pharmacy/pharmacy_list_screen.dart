@@ -3,6 +3,7 @@ import '../../models/pharmacy_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/database_service.dart';
 import '../../services/location_service.dart';
+import '../../services/language_service.dart';
 import 'pharmacy_detail_screen.dart';
 
 class PharmacyListScreen extends StatefulWidget {
@@ -33,16 +34,19 @@ class _PharmacyListScreenState extends State<PharmacyListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final lang = LanguageService();
     // FR-06: Only approved and active pharmacy profiles appear in public search results
     final pharmacies = widget.dbService.getActivePharmacies(areaFilter: _selectedArea);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Pharmacy Locator', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(lang.t('pharmacies_title'), style: const TextStyle(fontWeight: FontWeight.bold)),
         actions: [
           IconButton(
             icon: Icon(_isMapView ? Icons.view_list : Icons.map_outlined),
-            tooltip: _isMapView ? 'Switch to List' : 'Switch to Map View',
+            tooltip: _isMapView
+                ? (lang.isAmharic ? 'ወደ ዝርዝር ቀይር' : 'Switch to List')
+                : (lang.isAmharic ? 'ወደ ካርታ እይታ ቀይር' : 'Switch to Map View'),
             onPressed: () {
               setState(() {
                 _isMapView = !_isMapView;
@@ -61,7 +65,7 @@ class _PharmacyListScreenState extends State<PharmacyListScreen> {
               children: [
                 const Icon(Icons.location_on, size: 18, color: Color(0xFF0F766E)),
                 const SizedBox(width: 8),
-                const Text('Select Area: ', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                Text('${lang.t('select_area')}: ', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: DropdownButtonHideUnderline(

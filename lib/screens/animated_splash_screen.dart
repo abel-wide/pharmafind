@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/language_service.dart';
 import 'splash_welcome_screen.dart';
 
 class AnimatedSplashScreen extends StatefulWidget {
@@ -10,6 +11,7 @@ class AnimatedSplashScreen extends StatefulWidget {
 
 class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
     with SingleTickerProviderStateMixin {
+  final LanguageService _lang = LanguageService();
   late final AnimationController _controller;
   late final Animation<double> _scaleAnimation;
   late final Animation<double> _fadeAnimation;
@@ -18,6 +20,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
   @override
   void initState() {
     super.initState();
+    _lang.addListener(_onLangChange);
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1800),
@@ -42,6 +45,10 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
     _controller.forward();
   }
 
+  void _onLangChange() {
+    if (mounted) setState(() {});
+  }
+
   void _goToWelcome() {
     if (_navigated || !mounted) return;
     _navigated = true;
@@ -58,6 +65,7 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
 
   @override
   void dispose() {
+    _lang.removeListener(_onLangChange);
     _controller.dispose();
     super.dispose();
   }
@@ -78,7 +86,29 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
         child: SafeArea(
           child: Column(
             children: [
-              const Spacer(flex: 3),
+              // Language switch button
+              Align(
+                alignment: Alignment.topRight,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 12, right: 16),
+                  child: TextButton.icon(
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.white,
+                      backgroundColor: Colors.white.withValues(alpha: 0.15),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                    ),
+                    onPressed: _lang.toggleLanguage,
+                    icon: const Icon(Icons.language, size: 16),
+                    label: Text(
+                      _lang.isAmharic ? 'English' : 'አማርኛ',
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+              ),
+              const Spacer(flex: 2),
               ScaleTransition(
                 scale: _scaleAnimation,
                 child: FadeTransition(
@@ -121,9 +151,9 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                         ),
                       ),
                       const SizedBox(height: 24),
-                      const Text(
-                        'PharmaFind',
-                        style: TextStyle(
+                      Text(
+                        _lang.t('app_name'),
+                        style: const TextStyle(
                           fontSize: 34,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
@@ -131,12 +161,12 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                         ),
                       ),
                       const SizedBox(height: 8),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 32),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 32),
                         child: Text(
-                          'Pharmacy Locator & Medicine Availability',
+                          _lang.t('splash_tagline'),
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 14,
                             color: Colors.white70,
                             fontWeight: FontWeight.w500,
@@ -174,9 +204,9 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                     const SizedBox(height: 16),
                     TextButton(
                       onPressed: _goToWelcome,
-                      child: const Text(
-                        'Skip',
-                        style: TextStyle(color: Colors.white70, fontSize: 13),
+                      child: Text(
+                        _lang.t('skip'),
+                        style: const TextStyle(color: Colors.white70, fontSize: 13),
                       ),
                     ),
                   ],

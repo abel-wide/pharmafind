@@ -1,8 +1,32 @@
 import 'package:flutter/material.dart';
 import '../main.dart';
+import '../services/language_service.dart';
 
-class SplashWelcomeScreen extends StatelessWidget {
+class SplashWelcomeScreen extends StatefulWidget {
   const SplashWelcomeScreen({super.key});
+
+  @override
+  State<SplashWelcomeScreen> createState() => _SplashWelcomeScreenState();
+}
+
+class _SplashWelcomeScreenState extends State<SplashWelcomeScreen> {
+  final LanguageService _lang = LanguageService();
+
+  @override
+  void initState() {
+    super.initState();
+    _lang.addListener(_onLangChange);
+  }
+
+  @override
+  void dispose() {
+    _lang.removeListener(_onLangChange);
+    super.dispose();
+  }
+
+  void _onLangChange() {
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -11,28 +35,55 @@ class SplashWelcomeScreen extends StatelessWidget {
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 520),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // App Launcher Icon (Telegram/iOS Squircle Style)
+                  // Language Toggle Pill (English / አማርኛ)
+                  Align(
+                    alignment: Alignment.topRight,
+                    child: SegmentedButton<AppLanguage>(
+                      segments: const [
+                        ButtonSegment<AppLanguage>(
+                          value: AppLanguage.english,
+                          label: Text('English', style: TextStyle(fontSize: 12)),
+                        ),
+                        ButtonSegment<AppLanguage>(
+                          value: AppLanguage.amharic,
+                          label: Text('አማርኛ', style: TextStyle(fontSize: 12)),
+                        ),
+                      ],
+                      selected: {_lang.currentLanguage},
+                      onSelectionChanged: (selection) {
+                        _lang.setLanguage(selection.first);
+                      },
+                      style: const ButtonStyle(
+                        visualDensity: VisualDensity.compact,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // App Launcher Icon (Squircle Style)
                   Container(
-                    width: 110,
-                    height: 110,
+                    width: 104,
+                    height: 104,
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(26),
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFF0F766E).withOpacity(0.18),
+                          color: const Color(0xFF0F766E).withValues(alpha: 0.18),
                           blurRadius: 20,
                           offset: const Offset(0, 8),
                         ),
                       ],
                     ),
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.all(15),
                     child: Container(
                       decoration: const BoxDecoration(
                         shape: BoxShape.circle,
@@ -46,18 +97,18 @@ class SplashWelcomeScreen extends StatelessWidget {
                         child: Icon(
                           Icons.local_pharmacy_rounded,
                           color: Colors.white,
-                          size: 46,
+                          size: 44,
                         ),
                       ),
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 18),
 
                   // App Title & Tagline
-                  const Text(
-                    'PharmaFind',
-                    style: TextStyle(
+                  Text(
+                    _lang.t('app_name'),
+                    style: const TextStyle(
                       fontSize: 30,
                       fontWeight: FontWeight.w800,
                       color: Color(0xFF0F172A),
@@ -65,17 +116,17 @@ class SplashWelcomeScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Pharmacy Marketing, Locator & Medicine Availability',
+                  Text(
+                    _lang.t('welcome_subtitle'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 13.5,
                       color: Color(0xFF64748B),
                       fontWeight: FontWeight.w500,
                     ),
                   ),
 
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 24),
 
                   // About & Features Card
                   Card(
@@ -90,14 +141,18 @@ class SplashWelcomeScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Row(
+                          Row(
                             children: [
-                              Icon(Icons.info_outline_rounded, color: Color(0xFF0F766E), size: 22),
-                              SizedBox(width: 8),
+                              const Icon(
+                                Icons.info_outline_rounded,
+                                color: Color(0xFF0F766E),
+                                size: 22,
+                              ),
+                              const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
-                                  'About PharmaFind / ስለ አፕሊኬሽኑ',
-                                  style: TextStyle(
+                                  _lang.t('about_title'),
+                                  style: const TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,
                                     color: Color(0xFF0F172A),
@@ -107,9 +162,9 @@ class SplashWelcomeScreen extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 12),
-                          const Text(
-                            'PharmaFind helps people discover participating pharmacies, search medicine availability in real time, and view directions and contact information before travelling.',
-                            style: TextStyle(
+                          Text(
+                            _lang.t('about_desc'),
+                            style: const TextStyle(
                               fontSize: 13,
                               color: Color(0xFF334155),
                               height: 1.45,
@@ -118,35 +173,35 @@ class SplashWelcomeScreen extends StatelessWidget {
                           const Divider(height: 24),
                           _buildFeatureItem(
                             icon: Icons.search_rounded,
-                            title: 'Medicine Search & Stock Availability',
-                            subtitle: 'Check if medicine is reported Available or Low Stock.',
+                            title: _lang.t('feat_search_title'),
+                            subtitle: _lang.t('feat_search_sub'),
                           ),
                           const SizedBox(height: 12),
                           _buildFeatureItem(
                             icon: Icons.access_time_rounded,
-                            title: 'Freshness Timestamps',
-                            subtitle: 'See exactly when pharmacy stock was last updated.',
+                            title: _lang.t('feat_fresh_title'),
+                            subtitle: _lang.t('feat_fresh_sub'),
                           ),
                           const SizedBox(height: 12),
                           _buildFeatureItem(
                             icon: Icons.store_mall_directory_rounded,
-                            title: 'Pharmacy Discovery & Directions',
-                            subtitle: 'Get opening hours, phone numbers, and location map.',
+                            title: _lang.t('feat_discovery_title'),
+                            subtitle: _lang.t('feat_discovery_sub'),
                           ),
                           const SizedBox(height: 12),
                           _buildFeatureItem(
                             icon: Icons.shield_outlined,
-                            title: 'Important Notice',
-                            subtitle: 'Informational platform only. Does not replace doctors.',
+                            title: _lang.t('feat_notice_title'),
+                            subtitle: _lang.t('feat_notice_sub'),
                           ),
                         ],
                       ),
                     ),
                   ),
 
-                  const SizedBox(height: 28),
+                  const SizedBox(height: 24),
 
-                  // Continue to App Button
+                  // Continue to App Button (Pure single language)
                   SizedBox(
                     width: double.infinity,
                     height: 52,
@@ -166,19 +221,19 @@ class SplashWelcomeScreen extends StatelessWidget {
                           ),
                         );
                       },
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            'ወደ መተግበሪያው ቀጥል (Get Started)',
-                            style: TextStyle(
+                            _lang.t('get_started'),
+                            style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.bold,
                               letterSpacing: 0.3,
                             ),
                           ),
-                          SizedBox(width: 8),
-                          Icon(Icons.arrow_forward_rounded, size: 20),
+                          const SizedBox(width: 8),
+                          const Icon(Icons.arrow_forward_rounded, size: 20),
                         ],
                       ),
                     ),
@@ -186,9 +241,9 @@ class SplashWelcomeScreen extends StatelessWidget {
 
                   const SizedBox(height: 14),
 
-                  const Text(
-                    'Version 1.0.0 (Android & Web)',
-                    style: TextStyle(fontSize: 11, color: Colors.grey),
+                  Text(
+                    _lang.t('version_label'),
+                    style: const TextStyle(fontSize: 11, color: Colors.grey),
                   ),
                 ],
               ),

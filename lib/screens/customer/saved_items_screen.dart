@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
 import '../../services/database_service.dart';
+import '../../services/language_service.dart';
 import '../search/medicine_detail_screen.dart';
 import '../pharmacy/pharmacy_detail_screen.dart';
 import '../../services/location_service.dart';
@@ -20,26 +21,29 @@ class SavedItemsScreen extends StatelessWidget {
     final user = authService.currentUser;
     final savedItems = dbService.getSavedItemsForUser(user.id);
     final locationService = LocationService();
+    final lang = LanguageService();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Saved Items & Bookmarks', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(lang.t('saved_items_title'), style: const TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: savedItems.isEmpty
-          ? const Center(
+          ? Center(
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.bookmark_border_rounded, size: 54, color: Colors.grey),
-                    SizedBox(height: 12),
-                    Text('No Saved Items Yet', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                    SizedBox(height: 6),
+                    const Icon(Icons.bookmark_border_rounded, size: 54, color: Colors.grey),
+                    const SizedBox(height: 12),
+                    Text(lang.t('no_saved_items'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                    const SizedBox(height: 6),
                     Text(
-                      'You can bookmark essential medicines and frequent pharmacies to check their stock availability quickly.',
+                      lang.isAmharic
+                          ? 'አስፈላጊ መድኃኒቶችን እና ፋርማሲዎችን ክምችታቸውን በፍጥነት ለማየት እዚህ ማስቀመጥ ይችላሉ።'
+                          : 'You can bookmark essential medicines and frequent pharmacies to check their stock availability quickly.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey, fontSize: 13),
+                      style: const TextStyle(color: Colors.grey, fontSize: 13),
                     ),
                   ],
                 ),

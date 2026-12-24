@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/language_service.dart';
 
 class MedicalDisclaimerBanner extends StatelessWidget {
   final bool compact;
@@ -10,6 +11,8 @@ class MedicalDisclaimerBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lang = LanguageService();
+
     if (compact) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -18,14 +21,14 @@ class MedicalDisclaimerBanner extends StatelessWidget {
           border: Border.all(color: const Color(0xFFBBF7D0)),
           borderRadius: BorderRadius.circular(6),
         ),
-        child: const Row(
+        child: Row(
           children: [
-            Icon(Icons.health_and_safety_outlined, size: 16, color: Color(0xFF15803D)),
-            SizedBox(width: 6),
+            const Icon(Icons.health_and_safety_outlined, size: 16, color: Color(0xFF15803D)),
+            const SizedBox(width: 6),
             Expanded(
               child: Text(
-                'Discovery & Marketing Platform only. Not medical advice.',
-                style: TextStyle(
+                lang.t('notice_compact'),
+                style: const TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
                   color: Color(0xFF166534),
@@ -41,7 +44,7 @@ class MedicalDisclaimerBanner extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF), // Soft medical blue
+        color: const Color(0xFFEFF6FF),
         borderRadius: BorderRadius.circular(10),
         border: Border.all(color: const Color(0xFFBFDBFE)),
       ),
@@ -58,9 +61,9 @@ class MedicalDisclaimerBanner extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Important Health & Platform Notice',
-                  style: TextStyle(
+                Text(
+                  lang.t('notice_title'),
+                  style: const TextStyle(
                     fontSize: 12.5,
                     fontWeight: FontWeight.bold,
                     color: Color(0xFF1E40AF),
@@ -68,11 +71,11 @@ class MedicalDisclaimerBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  'PharmaFind is a pharmacy locator and availability marketing service. It does not sell medicines, diagnose health conditions, or replace professional consultation. Availability is pharmacy-reported and may change; please call the pharmacy before travelling.',
+                  lang.t('notice_body'),
                   style: TextStyle(
                     fontSize: 11.5,
                     height: 1.35,
-                    color: Colors.blue.shade900.withOpacity(0.85),
+                    color: Colors.blue.shade900.withValues(alpha: 0.85),
                   ),
                 ),
               ],
@@ -91,6 +94,8 @@ class EmptySearchDisclaimer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final lang = LanguageService();
+
     return Container(
       margin: const EdgeInsets.all(16),
       padding: const EdgeInsets.all(16),
@@ -108,7 +113,9 @@ class EmptySearchDisclaimer extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'No Listings Found for "$query"',
+            lang.isAmharic
+                ? 'ለ"$query" ተዛማጅ ዝርዝር አልተገኘም'
+                : 'No Listings Found for "$query"',
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontSize: 16,
@@ -117,10 +124,12 @@ class EmptySearchDisclaimer extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
-            'Important: A missing search result only means no matching listing was found on this platform. It does not prove that the medicine is unavailable in your area or at other non-participating pharmacies.',
+          Text(
+            lang.isAmharic
+                ? 'ጠቃሚ ማሳሰቢያ፦ ውጤት አለመገኘቱ በዚህ መተግበሪያ ላይ አለመመዝገቡን ብቻ እንጂ መድኃኒቱ በአካባቢዎ ሌሎች ፋርማሲዎች ውስጥ አለመኖሩን አያረጋግጥም።'
+                : 'Important: A missing search result only means no matching listing was found on this platform. It does not prove that the medicine is unavailable in your area or at other non-participating pharmacies.',
             textAlign: TextAlign.center,
-            style: TextStyle(
+            style: const TextStyle(
               fontSize: 12.5,
               height: 1.4,
               color: Color(0xFF475569),
@@ -130,7 +139,11 @@ class EmptySearchDisclaimer extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: () {},
             icon: const Icon(Icons.refresh, size: 16),
-            label: const Text('Clear Filters & Try Generic Name'),
+            label: Text(
+              lang.isAmharic
+                  ? 'ማጣሪያውን አጽዳና በዋና ስም ፈልግ'
+                  : 'Clear Filters & Try Generic Name',
+            ),
           ),
         ],
       ),

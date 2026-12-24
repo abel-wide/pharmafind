@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
 import '../../services/database_service.dart';
+import '../../services/language_service.dart';
 import '../../models/pharmacy_model.dart';
 import '../../models/report_model.dart';
 import 'package:intl/intl.dart';
@@ -196,18 +197,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
 
   @override
   Widget build(BuildContext context) {
+    final lang = LanguageService();
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Administrator Panel', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(lang.t('admin_dashboard_title'), style: const TextStyle(fontWeight: FontWeight.bold)),
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: const Color(0xFF0F766E),
           labelColor: const Color(0xFF0F766E),
           unselectedLabelColor: Colors.grey,
-          tabs: const [
-            Tab(icon: Icon(Icons.store), text: 'Pharmacies'),
-            Tab(icon: Icon(Icons.flag), text: 'Reports Queue'),
-            Tab(icon: Icon(Icons.history), text: 'Audit Logs'),
+          tabs: [
+            Tab(icon: const Icon(Icons.store), text: lang.t('nav_pharmacies')),
+            Tab(icon: const Icon(Icons.flag), text: lang.t('customer_reports')),
+            Tab(icon: const Icon(Icons.history), text: lang.t('activity_logs')),
           ],
         ),
       ),

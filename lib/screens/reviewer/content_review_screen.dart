@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
 import '../../services/database_service.dart';
+import '../../services/language_service.dart';
 import '../../models/medicine_model.dart';
 
 class ContentReviewScreen extends StatefulWidget {
@@ -39,10 +40,11 @@ class _ContentReviewScreenState extends State<ContentReviewScreen> {
   @override
   Widget build(BuildContext context) {
     final medicines = widget.dbService.medicines;
+    final lang = LanguageService();
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Educational Content Review', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(lang.t('content_review_title'), style: const TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),

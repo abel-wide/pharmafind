@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'services/auth_service.dart';
 import 'services/database_service.dart';
 import 'services/location_service.dart';
+import 'services/language_service.dart';
 import 'widgets/role_switcher_bar.dart';
 import 'screens/home_screen.dart';
 import 'screens/search/medicine_search_screen.dart';
@@ -70,6 +71,7 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
   final AuthService _authService = AuthService();
   final DatabaseService _dbService = DatabaseService();
   final LocationService _locationService = LocationService();
+  final LanguageService _langService = LanguageService();
 
   int _currentIndex = 0;
 
@@ -78,12 +80,14 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
     super.initState();
     _authService.addListener(_onStateChange);
     _dbService.addListener(_onStateChange);
+    _langService.addListener(_onStateChange);
   }
 
   @override
   void dispose() {
     _authService.removeListener(_onStateChange);
     _dbService.removeListener(_onStateChange);
+    _langService.removeListener(_onStateChange);
     super.dispose();
   }
 
@@ -121,11 +125,11 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
 
   String _getRoleTabLabel() {
     final user = _authService.currentUser;
-    if (user.isAdmin) return 'Admin';
-    if (user.isPharmacyRep) return 'My Pharmacy';
-    if (user.isContentReviewer) return 'Reviews';
-    if (user.isCustomer) return 'Saved';
-    return 'Sign In';
+    if (user.isAdmin) return _langService.t('nav_admin');
+    if (user.isPharmacyRep) return _langService.t('nav_my_pharmacy');
+    if (user.isContentReviewer) return _langService.t('nav_reviews');
+    if (user.isCustomer) return _langService.t('nav_saved');
+    return _langService.t('nav_sign_in');
   }
 
   IconData _getRoleTabIcon() {
@@ -176,20 +180,20 @@ class _MainNavigationShellState extends State<MainNavigationShell> {
           });
         },
         destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home, color: Color(0xFF0F766E)),
-            label: 'Home',
+          NavigationDestination(
+            icon: const Icon(Icons.home_outlined),
+            selectedIcon: const Icon(Icons.home, color: Color(0xFF0F766E)),
+            label: _langService.t('nav_home'),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.search_outlined),
-            selectedIcon: Icon(Icons.search, color: Color(0xFF0F766E)),
-            label: 'Medicines',
+          NavigationDestination(
+            icon: const Icon(Icons.search_outlined),
+            selectedIcon: const Icon(Icons.search, color: Color(0xFF0F766E)),
+            label: _langService.t('nav_medicines'),
           ),
-          const NavigationDestination(
-            icon: Icon(Icons.local_pharmacy_outlined),
-            selectedIcon: Icon(Icons.local_pharmacy, color: Color(0xFF0F766E)),
-            label: 'Pharmacies',
+          NavigationDestination(
+            icon: const Icon(Icons.local_pharmacy_outlined),
+            selectedIcon: const Icon(Icons.local_pharmacy, color: Color(0xFF0F766E)),
+            label: _langService.t('nav_pharmacies'),
           ),
           NavigationDestination(
             icon: Icon(_getRoleTabIcon()),

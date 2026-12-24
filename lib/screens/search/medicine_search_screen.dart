@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
 import '../../services/database_service.dart';
 import '../../services/location_service.dart';
+import '../../services/language_service.dart';
 import '../../models/listing_model.dart';
 import '../../widgets/disclaimer_banner.dart';
 import 'medicine_detail_screen.dart';
@@ -70,6 +71,7 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final lang = LanguageService();
     final query = _searchController.text.trim();
     final matchingMedicines = widget.dbService.searchMedicines(
       query: query,
@@ -79,7 +81,7 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Search Medicines', style: TextStyle(fontWeight: FontWeight.bold)),
+        title: Text(lang.t('search_medicines'), style: const TextStyle(fontWeight: FontWeight.bold)),
       ),
       body: Column(
         children: [
@@ -91,7 +93,7 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
               controller: _searchController,
               autofocus: widget.initialQuery.isEmpty,
               decoration: InputDecoration(
-                hintText: 'Search by generic name, brand, or manufacturer...',
+                hintText: lang.t('search_field_hint'),
                 prefixIcon: const Icon(Icons.search, color: Color(0xFF0F766E)),
                 suffixIcon: _searchController.text.isNotEmpty
                     ? IconButton(
@@ -223,7 +225,9 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  'Found ${matchingMedicines.length} matching ${matchingMedicines.length == 1 ? "medicine" : "medicines"}',
+                  lang.isAmharic
+                      ? '${matchingMedicines.length} ተዛማጅ መድኃኒቶች ተገኝተዋል'
+                      : 'Found ${matchingMedicines.length} matching ${matchingMedicines.length == 1 ? "medicine" : "medicines"}',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,

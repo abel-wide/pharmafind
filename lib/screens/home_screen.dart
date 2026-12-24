@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../services/auth_service.dart';
 import '../services/database_service.dart';
 import '../services/location_service.dart';
+import '../services/language_service.dart';
 import '../models/user_model.dart';
 import '../models/listing_model.dart';
 import '../widgets/disclaimer_banner.dart';
@@ -60,6 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final user = widget.authService.currentUser;
     final activePharmacies = widget.dbService.getActivePharmacies();
     final allMedicines = widget.dbService.medicines;
+    final lang = LanguageService();
 
     return Scaffold(
       appBar: AppBar(
@@ -74,16 +76,16 @@ class _HomeScreenState extends State<HomeScreen> {
               child: const Icon(Icons.local_pharmacy, color: Colors.white, size: 20),
             ),
             const SizedBox(width: 10),
-            const Column(
+            Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'PharmaFind',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  lang.t('app_name'),
+                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 Text(
-                  'Pharmacy & Medicine Discovery',
-                  style: TextStyle(fontSize: 10, color: Colors.grey),
+                  lang.t('app_subtitle'),
+                  style: const TextStyle(fontSize: 10, color: Colors.grey),
                 ),
               ],
             ),
@@ -92,7 +94,7 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           // Manual Area Selector (FR-16)
           PopupMenuButton<String>(
-            tooltip: 'Select Area',
+            tooltip: lang.t('select_area'),
             icon: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -115,7 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
               });
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('Search Area filtered to: $area'),
+                  content: Text('${lang.t('area_filtered_to')} $area'),
                   duration: const Duration(seconds: 1),
                 ),
               );
@@ -143,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
           // Saved Items shortcut for registered customers
           if (widget.authService.canBookmarkOrReport)
             IconButton(
-              tooltip: 'Saved Medicines & Pharmacies',
+              tooltip: lang.t('saved_tooltip'),
               icon: const Icon(Icons.bookmark_border_rounded),
               onPressed: () {
                 Navigator.of(context).push(
@@ -158,7 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           // About PharmaFind screen button
           IconButton(
-            tooltip: 'About PharmaFind',
+            tooltip: lang.t('about_tooltip'),
             icon: const Icon(Icons.info_outline_rounded, color: Color(0xFF0F766E)),
             onPressed: () {
               Navigator.of(context).push(
@@ -204,18 +206,18 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Find Essential Medicines',
-                      style: TextStyle(
+                    Text(
+                      lang.t('find_essential_medicines'),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Search generic or brand names to locate participating pharmacies reporting stock.',
-                      style: TextStyle(
+                    Text(
+                      lang.t('search_hero_sub'),
+                      style: const TextStyle(
                         color: Colors.white70,
                         fontSize: 12,
                       ),
@@ -235,7 +237,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'e.g. Amoxicillin, Paracetamol, Ventolin...',
+                                lang.t('search_hint_short'),
                                 style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
                               ),
                             ),
@@ -245,9 +247,9 @@ class _HomeScreenState extends State<HomeScreen> {
                                 color: const Color(0xFFCCFBF1),
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: const Text(
-                                'SEARCH',
-                                style: TextStyle(
+                              child: Text(
+                                lang.t('search_btn'),
+                                style: const TextStyle(
                                   color: Color(0xFF0F766E),
                                   fontSize: 11,
                                   fontWeight: FontWeight.bold,
@@ -271,13 +273,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Medicine Categories',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    Text(
+                      lang.t('medicine_categories'),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                     TextButton(
                       onPressed: () => _navigateToSearch(),
-                      child: const Text('View All', style: TextStyle(fontSize: 12)),
+                      child: Text(lang.t('view_all'), style: const TextStyle(fontSize: 12)),
                     ),
                   ],
                 ),
@@ -307,13 +309,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Common Essential Medicines',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    Text(
+                      lang.t('common_medicines'),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                     TextButton(
                       onPressed: () => _navigateToSearch(),
-                      child: const Text('Browse Full List', style: TextStyle(fontSize: 12)),
+                      child: Text(lang.t('browse_full_list'), style: const TextStyle(fontSize: 12)),
                     ),
                   ],
                 ),
@@ -363,8 +365,12 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(width: 4),
                               Text(
                                 availableCount > 0
-                                    ? 'Reported available at $availableCount participating ${availableCount == 1 ? "pharmacy" : "pharmacies"}'
-                                    : 'Check listings for current status',
+                                    ? (lang.isAmharic
+                                        ? 'በ$availableCount ተሳታፊ ፋርማሲዎች እንደሚገኝ ሪፖርት ተደርጓል'
+                                        : 'Reported available at $availableCount participating ${availableCount == 1 ? "pharmacy" : "pharmacies"}')
+                                    : (lang.isAmharic
+                                        ? 'የአሁኑን ሁኔታ ለማየት ዝርዝሩን ይመልከቱ'
+                                        : 'Check listings for current status'),
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
@@ -401,9 +407,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Participating Pharmacies',
-                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    Text(
+                      lang.t('participating_pharmacies'),
+                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                     ),
                     TextButton(
                       onPressed: () {
@@ -417,7 +423,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         );
                       },
-                      child: const Text('View Locator & Map', style: TextStyle(fontSize: 12)),
+                      child: Text(lang.t('see_map_list'), style: const TextStyle(fontSize: 12)),
                     ),
                   ],
                 ),
@@ -463,7 +469,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          '${listings.length} items',
+                          lang.isAmharic ? '${listings.length} መድኃኒቶች' : '${listings.length} items',
                           style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -506,6 +512,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildRoleSpecificShortcuts(BuildContext context, User user) {
+    final lang = LanguageService();
     if (user.isAdmin) {
       return Container(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -519,17 +526,17 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             const Icon(Icons.admin_panel_settings, color: Color(0xFFB91C1C)),
             const SizedBox(width: 10),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Administrator Workspace Active',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF991B1B)),
+                    lang.t('admin_portal'),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF991B1B)),
                   ),
                   Text(
-                    'Review pharmacy registrations & moderate reports.',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF7F1D1D)),
+                    lang.t('admin_portal_sub'),
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF7F1D1D)),
                   ),
                 ],
               ),
@@ -550,7 +557,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 );
               },
-              child: const Text('Admin Panel', style: TextStyle(fontSize: 11)),
+              child: Text(lang.t('nav_admin'), style: const TextStyle(fontSize: 11)),
             ),
           ],
         ),
@@ -570,17 +577,17 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             const Icon(Icons.business_center, color: Color(0xFF15803D)),
             const SizedBox(width: 10),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Pharmacy Representative Portal',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF166534)),
+                    lang.t('rep_welcome'),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF166534)),
                   ),
                   Text(
-                    'Manage your stock listings and availability status.',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF14532D)),
+                    lang.t('rep_welcome_sub'),
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF14532D)),
                   ),
                 ],
               ),
@@ -601,7 +608,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 );
               },
-              child: const Text('Manage Stock', style: TextStyle(fontSize: 11)),
+              child: Text(lang.t('open_dashboard'), style: const TextStyle(fontSize: 11)),
             ),
           ],
         ),
@@ -621,17 +628,17 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             const Icon(Icons.rate_review, color: Color(0xFF7E22CE)),
             const SizedBox(width: 10),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Content Reviewer Portal',
-                    style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF6B21A8)),
+                    lang.t('reviewer_portal'),
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF6B21A8)),
                   ),
                   Text(
-                    'Verify educational medicine information before publishing.',
-                    style: TextStyle(fontSize: 11, color: Color(0xFF581C87)),
+                    lang.t('reviewer_portal_sub'),
+                    style: const TextStyle(fontSize: 11, color: Color(0xFF581C87)),
                   ),
                 ],
               ),
@@ -652,7 +659,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 );
               },
-              child: const Text('Review Queue', style: TextStyle(fontSize: 11)),
+              child: Text(lang.t('nav_reviews'), style: const TextStyle(fontSize: 11)),
             ),
           ],
         ),
@@ -672,17 +679,17 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           const Icon(Icons.add_business, color: Color(0xFF0F766E)),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Are you a Pharmacy Owner?',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  lang.t('are_you_owner'),
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
                 ),
                 Text(
-                  'Promote your pharmacy and list medicine availability.',
-                  style: TextStyle(fontSize: 11, color: Colors.grey),
+                  lang.t('promote_pharmacy'),
+                  style: const TextStyle(fontSize: 11, color: Colors.grey),
                 ),
               ],
             ),
@@ -702,7 +709,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               );
             },
-            child: const Text('Register', style: TextStyle(fontSize: 11)),
+            child: Text(lang.t('register_btn'), style: const TextStyle(fontSize: 11)),
           ),
         ],
       ),

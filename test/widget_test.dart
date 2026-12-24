@@ -1,34 +1,52 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pharmafind/main.dart';
+import 'package:pharmafind/services/language_service.dart';
 
 void main() {
-  testWidgets('PharmaFindApp splash -> welcome -> main flow smoke test', (WidgetTester tester) async {
+  testWidgets('PharmaFindApp splash -> welcome -> main flow and bilingual switch test',
+      (WidgetTester tester) async {
+    LanguageService().setLanguage(AppLanguage.english);
+
     // Build PharmaFindApp and render initial Splash frame.
     await tester.pumpWidget(const PharmaFindApp());
     await tester.pump();
 
-    // Verify Animated Splash Screen is shown initially
+    // Verify Animated Splash Screen is shown initially in English
     expect(find.text('PharmaFind'), findsOneWidget);
     expect(find.text('Skip'), findsOneWidget);
 
     // Let splash animation complete and transition to Welcome/About screen
     await tester.pumpAndSettle();
 
-    // Verify Welcome / About screen is shown
-    expect(find.text('PharmaFind'), findsOneWidget);
-    expect(find.text('About PharmaFind / ስለ አፕሊኬሽኑ'), findsOneWidget);
+    // Verify Welcome / About screen is shown purely in English (no mixed Amharic)
+    expect(find.text('About PharmaFind'), findsOneWidget);
+    expect(find.text('Get Started'), findsOneWidget);
 
-    // Tap the Get Started button to navigate into the main app
-    final getStartedButton = find.text('ወደ መተግበሪያው ቀጥል (Get Started)');
+    // Switch to Amharic on Welcome screen and verify pure Amharic
+    await tester.tap(find.text('አማርኛ'));
+    await tester.pumpAndSettle();
+    expect(find.text('ስለ ፋርማፋይንድ'), findsOneWidget);
+    expect(find.text('ወደ መተግበሪያው ቀጥል'), findsOneWidget);
+
+    // Switch back to English and tap Get Started
+    await tester.tap(find.text('English'));
+    await tester.pumpAndSettle();
+    final getStartedButton = find.text('Get Started');
     expect(getStartedButton, findsOneWidget);
     await tester.ensureVisible(getStartedButton);
     await tester.tap(getStartedButton);
     await tester.pumpAndSettle();
 
-    // Verify main navigation tabs are present
+    // Verify main navigation tabs are present in English
     expect(find.text('Medicines'), findsOneWidget);
     expect(find.text('Pharmacies'), findsOneWidget);
     expect(find.byType(NavigationBar), findsOneWidget);
+
+    // Toggle language from RoleSwitcherBar and verify Amharic navigation labels
+    await tester.tap(find.text('EN | አማ'));
+    await tester.pumpAndSettle();
+    expect(find.text('መድኃኒቶች'), findsOneWidget);
+    expect(find.text('ፋርማሲዎች'), findsOneWidget);
   });
 }
