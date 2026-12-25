@@ -50,4 +50,22 @@ void main() {
     expect(find.text('መድኃኒቶች'), findsAtLeastNWidgets(1));
     expect(find.text('ፋርማሲዎች'), findsAtLeastNWidgets(1));
   });
+
+  testWidgets('Mobile responsive layout test on narrow 320px phone screen',
+      (WidgetTester tester) async {
+    LanguageService().setLanguage(AppLanguage.english);
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(const PharmaFindApp());
+    await tester.pumpAndSettle();
+
+    final getStartedButton = find.text('Get Started');
+    await tester.ensureVisible(getStartedButton);
+    await tester.tap(getStartedButton);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
 }

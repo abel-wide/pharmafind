@@ -70,22 +70,26 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             SvgPicture.asset(
               'assets/icons/pharmafind_logo.svg',
-              width: 34,
-              height: 34,
+              width: 32,
+              height: 32,
             ),
-            const SizedBox(width: 10),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  lang.t('app_name'),
-                  style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                ),
-                Text(
-                  lang.t('app_subtitle'),
-                  style: const TextStyle(fontSize: 10, color: Colors.grey),
-                ),
-              ],
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    lang.t('app_name'),
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    lang.t('app_subtitle'),
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 10, color: Colors.grey),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -93,21 +97,24 @@ class _HomeScreenState extends State<HomeScreen> {
           // Manual Area Selector (FR-16)
           PopupMenuButton<String>(
             tooltip: lang.t('select_area'),
-            icon: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.location_on, size: 18, color: Color(0xFF0F766E)),
-                const SizedBox(width: 4),
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 90),
-                  child: Text(
-                    widget.locationService.currentSelectedArea.split(' ').first,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.location_on, size: 18, color: Color(0xFF0F766E)),
+                  const SizedBox(width: 4),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 72),
+                    child: Text(
+                      widget.locationService.currentSelectedArea.split(' ').first,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
                   ),
-                ),
-                const Icon(Icons.arrow_drop_down, size: 16),
-              ],
+                  const Icon(Icons.arrow_drop_down, size: 16),
+                ],
+              ),
             ),
             onSelected: (area) {
               setState(() {
@@ -274,9 +281,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      lang.t('medicine_categories'),
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    Expanded(
+                      child: Text(
+                        lang.t('medicine_categories'),
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
                     ),
                     TextButton(
                       onPressed: () => _navigateToSearch(),
@@ -310,9 +320,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      lang.t('common_medicines'),
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    Expanded(
+                      child: Text(
+                        lang.t('common_medicines'),
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
                     ),
                     TextButton(
                       onPressed: () => _navigateToSearch(),
@@ -364,18 +377,20 @@ class _HomeScreenState extends State<HomeScreen> {
                                 color: availableCount > 0 ? const Color(0xFF0F766E) : Colors.orange,
                               ),
                               const SizedBox(width: 4),
-                              Text(
-                                availableCount > 0
-                                    ? (lang.isAmharic
-                                        ? 'በ$availableCount ተሳታፊ ፋርማሲዎች እንደሚገኝ ሪፖርት ተደርጓል'
-                                        : 'Reported available at $availableCount participating ${availableCount == 1 ? "pharmacy" : "pharmacies"}')
-                                    : (lang.isAmharic
-                                        ? 'የአሁኑን ሁኔታ ለማየት ዝርዝሩን ይመልከቱ'
-                                        : 'Check listings for current status'),
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: availableCount > 0 ? const Color(0xFF0F766E) : Colors.grey.shade800,
+                              Expanded(
+                                child: Text(
+                                  availableCount > 0
+                                      ? (lang.isAmharic
+                                          ? 'በ$availableCount ተሳታፊ ፋርማሲዎች እንደሚገኝ ሪፖርት ተደርጓል'
+                                          : 'Reported available at $availableCount participating ${availableCount == 1 ? "pharmacy" : "pharmacies"}')
+                                      : (lang.isAmharic
+                                          ? 'የአሁኑን ሁኔታ ለማየት ዝርዝሩን ይመልከቱ'
+                                          : 'Check listings for current status'),
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: availableCount > 0 ? const Color(0xFF0F766E) : Colors.grey.shade800,
+                                  ),
                                 ),
                               ),
                             ],
@@ -408,9 +423,12 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      lang.t('participating_pharmacies'),
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    Expanded(
+                      child: Text(
+                        lang.t('participating_pharmacies'),
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                      ),
                     ),
                     TextButton(
                       onPressed: () {
@@ -571,12 +589,15 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           SvgPicture.asset(icon, width: 13, height: 13),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF0F766E),
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF0F766E),
+              ),
             ),
           ),
         ],

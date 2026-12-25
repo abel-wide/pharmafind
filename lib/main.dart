@@ -55,6 +55,26 @@ class PharmaFindApp extends StatelessWidget {
           ),
         ),
       ),
+      builder: (context, child) {
+        if (child == null) return const SizedBox.shrink();
+        final width = MediaQuery.sizeOf(context).width;
+        if (width <= 640) return child;
+        return Container(
+          color: const Color(0xFFE2E8F0),
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: Material(
+                elevation: 10,
+                child: child,
+              ),
+            ),
+          ),
+        );
+      },
       home: const AnimatedSplashScreen(),
     );
   }

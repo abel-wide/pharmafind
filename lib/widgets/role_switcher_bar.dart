@@ -27,6 +27,7 @@ class RoleSwitcherBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final currentRole = authService.currentUser.role;
     final lang = LanguageService();
+    final isNarrow = MediaQuery.sizeOf(context).width < 360;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -35,15 +36,17 @@ class RoleSwitcherBar extends StatelessWidget {
         children: [
           const Icon(Icons.swap_horiz_rounded, color: Colors.amberAccent, size: 17),
           const SizedBox(width: 6),
-          Text(
-            lang.t('actor_role'),
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w500,
+          if (!isNarrow) ...[
+            Text(
+              lang.t('actor_role'),
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w500,
+              ),
             ),
-          ),
-          const SizedBox(width: 6),
+            const SizedBox(width: 6),
+          ],
           Expanded(
             child: DropdownButtonHideUnderline(
               child: DropdownButton<UserRole>(
