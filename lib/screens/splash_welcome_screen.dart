@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../main.dart';
 import '../services/language_service.dart';
 
@@ -68,12 +69,11 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen> {
 
                   const SizedBox(height: 16),
 
-                  // App Launcher Icon (Squircle Style)
+                  // Real SVG App Logo
                   Container(
                     width: 104,
                     height: 104,
                     decoration: BoxDecoration(
-                      color: Colors.white,
                       borderRadius: BorderRadius.circular(26),
                       boxShadow: [
                         BoxShadow(
@@ -83,23 +83,10 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen> {
                         ),
                       ],
                     ),
-                    padding: const EdgeInsets.all(15),
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: LinearGradient(
-                          colors: [Color(0xFF14B8A6), Color(0xFF0F766E)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.local_pharmacy_rounded,
-                          color: Colors.white,
-                          size: 44,
-                        ),
-                      ),
+                    child: SvgPicture.asset(
+                      'assets/icons/pharmafind_logo.svg',
+                      width: 104,
+                      height: 104,
                     ),
                   ),
 

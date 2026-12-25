@@ -101,6 +101,28 @@ class AuthService extends ChangeNotifier {
     return true;
   }
 
+  String? _pendingVerificationCode;
+  String? _pendingEmail;
+
+  static bool isValidEmail(String email) {
+    final regex = RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[\w\-]{2,}$');
+    return regex.hasMatch(email.trim());
+  }
+
+  /// Generates a 6-digit verification code for email verification during registration.
+  String requestEmailVerificationCode(String email) {
+    final code = (100000 + (DateTime.now().millisecondsSinceEpoch % 900000)).toString();
+    _pendingVerificationCode = code;
+    _pendingEmail = email.trim().toLowerCase();
+    return code;
+  }
+
+  bool verifyEmailCode(String email, String enteredCode) {
+    return _pendingEmail == email.trim().toLowerCase() &&
+        _pendingVerificationCode != null &&
+        _pendingVerificationCode == enteredCode.trim();
+  }
+
   void registerCustomer({required String name, required String email}) {
     _currentUser = User(
       id: 'user_${DateTime.now().millisecondsSinceEpoch}',
@@ -109,6 +131,8 @@ class AuthService extends ChangeNotifier {
       role: UserRole.customer,
       createdAt: DateTime.now(),
     );
+    _pendingVerificationCode = null;
+    _pendingEmail = null;
     notifyListeners();
   }
 

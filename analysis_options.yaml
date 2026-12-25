@@ -3,7 +3,6 @@ analyzer:
     - build/**
     - android/**
     - web/**
-    - windows/**
   errors:
     deprecated_member_use: ignore
 

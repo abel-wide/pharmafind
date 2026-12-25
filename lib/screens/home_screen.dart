@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../services/auth_service.dart';
 import '../services/database_service.dart';
 import '../services/location_service.dart';
@@ -67,13 +68,10 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: Row(
           children: [
-            Container(
-              padding: const EdgeInsets.all(6),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F766E),
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(Icons.local_pharmacy, color: Colors.white, size: 20),
+            SvgPicture.asset(
+              'assets/icons/pharmafind_logo.svg',
+              width: 34,
+              height: 34,
             ),
             const SizedBox(width: 10),
             Column(
@@ -181,6 +179,9 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Detailed System Header Banner (Logo, Name, Network Stats, Location)
+              _buildDetailedHeader(lang, activePharmacies.length, allMedicines.length),
+
               // Medical Disclaimer Banner (Mandatory per section 1.1 & 3.14)
               const MedicalDisclaimerBanner(),
 
@@ -491,7 +492,208 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
 
               const SizedBox(height: 24),
+
+              // Clear System Footer
+              _buildFooter(context, lang),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDetailedHeader(LanguageService lang, int pharmacyCount, int medicineCount) {
+    final isAm = lang.isAmharic;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+      ),
+      child: Row(
+        children: [
+          SvgPicture.asset(
+            'assets/icons/pharmafind_logo.svg',
+            width: 48,
+            height: 48,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  lang.t('app_name'),
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF0F172A),
+                  ),
+                ),
+                Text(
+                  lang.t('welcome_subtitle'),
+                  style: const TextStyle(fontSize: 11.5, color: Color(0xFF475569)),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [
+                    _headerBadge(
+                      icon: 'assets/icons/verified_shield.svg',
+                      label: isAm ? '$pharmacyCount የተረጋገጡ ፋርማሲዎች' : '$pharmacyCount Verified Pharmacies',
+                    ),
+                    _headerBadge(
+                      icon: 'assets/icons/medicine_pill.svg',
+                      label: isAm ? '$medicineCount መድኃኒቶች' : '$medicineCount Medicines',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _headerBadge({required String icon, required String label}) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF0FDF4),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: const Color(0xFFBBF7D0)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SvgPicture.asset(icon, width: 13, height: 13),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF0F766E),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFooter(BuildContext context, LanguageService lang) {
+    final isAm = lang.isAmharic;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+      color: const Color(0xFF0F172A),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              SvgPicture.asset(
+                'assets/icons/pharmafind_logo.svg',
+                width: 34,
+                height: 34,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      lang.t('app_name'),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
+                    Text(
+                      lang.t('app_subtitle'),
+                      style: const TextStyle(color: Colors.white70, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            children: [
+              _footerLink(
+                label: lang.t('nav_medicines'),
+                onTap: () => _navigateToSearch(),
+              ),
+              _footerLink(
+                label: lang.t('nav_pharmacies'),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => PharmacyListScreen(
+                        authService: widget.authService,
+                        dbService: widget.dbService,
+                        locationService: widget.locationService,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              _footerLink(
+                label: lang.t('register_btn'),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => PharmacyRegistrationScreen(
+                        authService: widget.authService,
+                        dbService: widget.dbService,
+                        locationService: widget.locationService,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              _footerLink(
+                label: lang.t('about_title'),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const SplashWelcomeScreen(),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+          const Divider(color: Colors.white24, height: 22),
+          Text(
+            isAm
+                ? '© 2026 መድኃኒት መፈለጊያ (PharmaFind) • አዲስ አበባ፣ ኢትዮጵያ። ለመረጃ እና ለፋርማሲ አቅጣጫ ብቻ።'
+                : '© 2026 PharmaFind • Addis Ababa, Ethiopia. Pharmacy discovery & availability platform only.',
+            style: const TextStyle(color: Colors.white60, fontSize: 11),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _footerLink({required String label, required VoidCallback onTap}) {
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFF5EEAD4),
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),

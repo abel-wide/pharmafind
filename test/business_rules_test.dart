@@ -141,5 +141,19 @@ void main() {
       final refreshed = db.getMedicine('med_9')!;
       expect(refreshed.hasApprovedEducationalInfo, isTrue);
     });
+
+    test('Test 9 [Registration Verification]: Email validation and OTP verification work', () {
+      expect(AuthService.isValidEmail('invalid-email'), isFalse);
+      expect(AuthService.isValidEmail('abel@pharmafind.et'), isTrue);
+
+      final code = auth.requestEmailVerificationCode('abel@pharmafind.et');
+      expect(code.length, equals(6));
+      expect(auth.verifyEmailCode('abel@pharmafind.et', '000000'), isFalse);
+      expect(auth.verifyEmailCode('abel@pharmafind.et', code), isTrue);
+
+      auth.registerCustomer(name: 'Abel', email: 'abel@pharmafind.et');
+      expect(auth.currentUser.email, equals('abel@pharmafind.et'));
+      expect(auth.currentUser.role, equals(UserRole.customer));
+    });
   });
 }

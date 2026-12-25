@@ -40,14 +40,14 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify main navigation tabs are present in English
-    expect(find.text('Medicines'), findsOneWidget);
-    expect(find.text('Pharmacies'), findsOneWidget);
+    expect(find.text('Medicines'), findsAtLeastNWidgets(1));
+    expect(find.text('Pharmacies'), findsAtLeastNWidgets(1));
     expect(find.byType(NavigationBar), findsOneWidget);
 
     // Toggle language from RoleSwitcherBar and verify Amharic navigation labels
     await tester.tap(find.text('EN | አማ'));
     await tester.pumpAndSettle();
-    expect(find.text('መድኃኒቶች'), findsOneWidget);
-    expect(find.text('ፋርማሲዎች'), findsOneWidget);
+    expect(find.text('መድኃኒቶች'), findsAtLeastNWidgets(1));
+    expect(find.text('ፋርማሲዎች'), findsAtLeastNWidgets(1));
   });
 }

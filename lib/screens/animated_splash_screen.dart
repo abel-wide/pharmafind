@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import '../services/language_service.dart';
 import 'splash_welcome_screen.dart';
 
@@ -116,12 +117,11 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Squircle App Logo matching Android launcher icon
+                      // Real SVG App Logo matching launcher icon
                       Container(
                         width: 116,
                         height: 116,
                         decoration: BoxDecoration(
-                          color: Colors.white,
                           borderRadius: BorderRadius.circular(28),
                           boxShadow: [
                             BoxShadow(
@@ -131,23 +131,10 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
                             ),
                           ],
                         ),
-                        padding: const EdgeInsets.all(16),
-                        child: Container(
-                          decoration: const BoxDecoration(
-                            shape: BoxShape.circle,
-                            gradient: LinearGradient(
-                              colors: [Color(0xFF14B8A6), Color(0xFF0F766E)],
-                              begin: Alignment.topLeft,
-                              end: Alignment.bottomRight,
-                            ),
-                          ),
-                          child: const Center(
-                            child: Icon(
-                              Icons.local_pharmacy_rounded,
-                              color: Colors.white,
-                              size: 50,
-                            ),
-                          ),
+                        child: SvgPicture.asset(
+                          'assets/icons/pharmafind_logo.svg',
+                          width: 116,
+                          height: 116,
                         ),
                       ),
                       const SizedBox(height: 24),
