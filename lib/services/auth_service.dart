@@ -1,5 +1,14 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import '../models/user_model.dart';
+
+class EmailVerificationResult {
+  final bool success;
+  final String? errorMessage;
+
+  const EmailVerificationResult({required this.success, this.errorMessage});
+}
 
 class AuthService extends ChangeNotifier {
   static final AuthService _instance = AuthService._internal();
@@ -107,6 +116,86 @@ class AuthService extends ChangeNotifier {
   static bool isValidEmail(String email) {
     final regex = RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[\w\-]{2,}$');
     return regex.hasMatch(email.trim());
+  }
+
+  static String get verificationApiBaseUrl {
+    const configured = String.fromEnvironment('VERIFICATION_API_URL');
+    if (configured.isNotEmpty) return configured;
+    if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
+      return 'http://10.0.2.2:8000';
+    }
+    return 'http://localhost:8000';
+  }
+
+  /// Sends a real 6-digit verification code to [email] via the Python SMTP API.
+  Future<EmailVerificationResult> sendRealEmailVerificationCode({
+    required String email,
+    required String name,
+  }) async {
+    final uri = Uri.parse('$verificationApiBaseUrl/api/send-verification-code');
+    try {
+      final response = await http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'email': email.trim(),
+              'name': name.trim(),
+            }),
+          )
+          .timeout(const Duration(seconds: 25));
+
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode == 200 && data['sent'] == true) {
+        return const EmailVerificationResult(success: true);
+      }
+      return EmailVerificationResult(
+        success: false,
+        errorMessage: data['error']?.toString() ?? 'Failed to send verification email.',
+      );
+    } catch (e) {
+      return EmailVerificationResult(
+        success: false,
+        errorMessage:
+            'Could not reach the email verification server ($verificationApiBaseUrl). '
+            'Run: python backend/email_verification_server.py',
+      );
+    }
+  }
+
+  /// Verifies the 6-digit OTP [code] entered by the user against the backend.
+  Future<EmailVerificationResult> verifyRealEmailCode({
+    required String email,
+    required String code,
+  }) async {
+    final uri = Uri.parse('$verificationApiBaseUrl/api/verify-code');
+    try {
+      final response = await http
+          .post(
+            uri,
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'email': email.trim(),
+              'code': code.trim(),
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      if (response.statusCode == 200 && data['verified'] == true) {
+        return const EmailVerificationResult(success: true);
+      }
+      return EmailVerificationResult(
+        success: false,
+        errorMessage: data['error']?.toString() ?? 'Invalid verification code.',
+      );
+    } catch (e) {
+      return EmailVerificationResult(
+        success: false,
+        errorMessage:
+            'Could not reach the email verification server ($verificationApiBaseUrl).',
+      );
+    }
   }
 
   /// Generates a 6-digit verification code for email verification during registration.

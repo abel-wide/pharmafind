@@ -21,9 +21,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _otpController = TextEditingController();
 
   bool _awaitingEmailVerification = false;
+  bool _isSendingCode = false;
+  bool _isVerifying = false;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
-  String? _demoSentCode;
+  String? _verificationError;
 
   @override
   void dispose() {
@@ -35,31 +37,76 @@ class _RegisterScreenState extends State<RegisterScreen> {
     super.dispose();
   }
 
-  void _sendVerificationCode() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  Future<void> _sendVerificationCode() async {
+    if (!_awaitingEmailVerification && !(_formKey.currentState?.validate() ?? false)) {
+      return;
+    }
 
     final email = _emailController.text.trim();
-    final code = widget.authService.requestEmailVerificationCode(email);
+    final name = _nameController.text.trim();
 
     setState(() {
-      _awaitingEmailVerification = true;
-      _demoSentCode = code;
+      _isSendingCode = true;
+      _verificationError = null;
+    });
+
+    final result = await widget.authService.sendRealEmailVerificationCode(
+      email: email,
+      name: name,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _isSendingCode = false;
+      if (result.success) {
+        _awaitingEmailVerification = true;
+      } else {
+        _verificationError = result.errorMessage;
+      }
     });
   }
 
-  void _verifyAndCreateAccount() {
+  Future<void> _verifyAndCreateAccount() async {
     final lang = LanguageService();
     final name = _nameController.text.trim();
     final email = _emailController.text.trim();
     final enteredCode = _otpController.text.trim();
 
-    if (!widget.authService.verifyEmailCode(email, enteredCode)) {
+    if (enteredCode.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             lang.isAmharic
-                ? 'የገባው የማረጋገጫ ኮድ ትክክል አይደለም። እባክዎ ደግመው ይሞክሩ።'
-                : 'Invalid verification code. Please check the 6-digit code.',
+                ? 'እባክዎ ባለ 6-አሃዝ የማረጋገጫ ኮድ ያስገቡ።'
+                : 'Please enter the 6-digit verification code sent to your email.',
+          ),
+          backgroundColor: Colors.red.shade700,
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _isVerifying = true;
+      _verificationError = null;
+    });
+
+    final result = await widget.authService.verifyRealEmailCode(
+      email: email,
+      code: enteredCode,
+    );
+
+    if (!mounted) return;
+    setState(() => _isVerifying = false);
+
+    if (!result.success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.errorMessage ??
+                (lang.isAmharic
+                    ? 'የገባው የማረጋገጫ ኮድ ትክክል አይደለም።'
+                    : 'Invalid verification code. Please check your email.'),
           ),
           backgroundColor: Colors.red.shade700,
         ),
@@ -235,6 +282,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 20),
 
+              if (_verificationError != null) ...[
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.only(bottom: 12),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEF2F2),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFFCA5A5)),
+                  ),
+                  child: Text(
+                    _verificationError!,
+                    style: const TextStyle(
+                      color: Color(0xFF991B1B),
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
+              ],
+
               if (!_awaitingEmailVerification)
                 SizedBox(
                   width: double.infinity,
@@ -244,16 +311,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       backgroundColor: const Color(0xFF0F766E),
                       foregroundColor: Colors.white,
                     ),
-                    onPressed: _sendVerificationCode,
-                    icon: const Icon(Icons.mark_email_read_outlined),
+                    onPressed: _isSendingCode ? null : _sendVerificationCode,
+                    icon: _isSendingCode
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Icon(Icons.mark_email_read_outlined),
                     label: Text(
-                      isAm ? 'የኢሜይል ማረጋገጫ ኮድ ላክ' : 'Send Email Verification Code',
+                      _isSendingCode
+                          ? (isAm ? 'ኮድ በመላክ ላይ...' : 'Sending Code...')
+                          : (isAm
+                              ? 'የኢሜይል ማረጋገጫ ኮድ ላክ'
+                              : 'Send Email Verification Code'),
                       style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
                     ),
                   ),
                 )
               else ...[
                 Container(
+                  width: double.infinity,
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(
                     color: const Color(0xFFF0FDF4),
@@ -265,8 +346,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     children: [
                       Text(
                         isAm
-                            ? 'ባለ 6-አሃዝ የማረጋገጫ ኮድ ወደ ${_emailController.text.trim()} ተልኳል'
-                            : 'A 6-digit verification code was sent to ${_emailController.text.trim()}',
+                            ? 'ባለ 6-አሃዝ የማረጋገጫ ኮድ ወደ ${_emailController.text.trim()} ተልኳል።'
+                            : 'A 6-digit verification code was sent to ${_emailController.text.trim()}.',
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
@@ -276,12 +357,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       const SizedBox(height: 4),
                       Text(
                         isAm
-                            ? 'የሙከራ ኮድ (Demo OTP): $_demoSentCode'
-                            : 'Demo Verification Code: $_demoSentCode',
+                            ? 'እባክዎ የኢሜይል ሳጥንዎን (Inbox ወይም Spam) ያረጋግጡ።'
+                            : 'Please check your email inbox (or spam folder) and enter the code below.',
                         style: const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF0F766E),
+                          fontSize: 12.5,
+                          color: Color(0xFF15803D),
                         ),
                       ),
                     ],
@@ -298,17 +378,33 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     prefixIcon: const Icon(Icons.verified_user_outlined),
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _isSendingCode ? null : _sendVerificationCode,
+                    icon: const Icon(Icons.refresh, size: 16),
+                    label: Text(
+                      _isSendingCode
+                          ? (isAm ? 'በመላክ ላይ...' : 'Sending...')
+                          : (isAm ? 'ኮድ እንደገና ላክ' : 'Resend Code'),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 Row(
                   children: [
                     Expanded(
                       child: OutlinedButton(
-                        onPressed: () {
-                          setState(() {
-                            _awaitingEmailVerification = false;
-                            _otpController.clear();
-                          });
-                        },
+                        onPressed: _isVerifying
+                            ? null
+                            : () {
+                                setState(() {
+                                  _awaitingEmailVerification = false;
+                                  _verificationError = null;
+                                  _otpController.clear();
+                                });
+                              },
                         child: Text(isAm ? 'መረጃ ቀይር' : 'Edit Info'),
                       ),
                     ),
@@ -322,11 +418,20 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             backgroundColor: const Color(0xFF0F766E),
                             foregroundColor: Colors.white,
                           ),
-                          onPressed: _verifyAndCreateAccount,
-                          child: Text(
-                            isAm ? 'አረጋግጥና መለያ ፍጠር' : 'Verify & Create Account',
-                            style: const TextStyle(fontWeight: FontWeight.bold),
-                          ),
+                          onPressed: _isVerifying ? null : _verifyAndCreateAccount,
+                          child: _isVerifying
+                              ? const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Text(
+                                  isAm ? 'አረጋግጥና መለያ ፍጠር' : 'Verify & Create Account',
+                                  style: const TextStyle(fontWeight: FontWeight.bold),
+                                ),
                         ),
                       ),
                     ),

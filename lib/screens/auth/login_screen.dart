@@ -35,12 +35,16 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     widget.authService.loginWithEmail(email, _passwordController.text);
-    Navigator.pop(context);
+    if (Navigator.of(context).canPop()) {
+      Navigator.pop(context);
+    }
   }
 
   void _quickLogin(UserRole role) {
     widget.authService.switchDemoRole(role);
-    Navigator.pop(context);
+    if (Navigator.of(context).canPop()) {
+      Navigator.pop(context);
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text('Signed in as: ${role.displayName}'),
@@ -135,21 +139,28 @@ class _LoginScreenState extends State<LoginScreen> {
 
             const SizedBox(height: 16),
 
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text("Don't have an account?"),
-                TextButton(
-                  onPressed: () {
-                    Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(
-                        builder: (_) => RegisterScreen(authService: widget.authService),
-                      ),
-                    );
-                  },
-                  child: const Text('Register Here'),
-                ),
-              ],
+            Center(
+              child: Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const Text("Don't have an account?"),
+                  TextButton(
+                    onPressed: () {
+                      final route = MaterialPageRoute(
+                        builder: (_) =>
+                            RegisterScreen(authService: widget.authService),
+                      );
+                      if (Navigator.of(context).canPop()) {
+                        Navigator.of(context).pushReplacement(route);
+                      } else {
+                        Navigator.of(context).push(route);
+                      }
+                    },
+                    child: const Text('Register Here'),
+                  ),
+                ],
+              ),
             ),
 
             const Divider(height: 36),

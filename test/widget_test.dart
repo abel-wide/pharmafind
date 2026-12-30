@@ -121,4 +121,34 @@ void main() {
     await tester.pump();
     expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
   });
+
+  testWidgets('Navigating Sign In -> Register -> back keeps MainNavigationShell intact',
+      (WidgetTester tester) async {
+    LanguageService().setLanguage(AppLanguage.english);
+    await tester.pumpWidget(const PharmaFindApp());
+    await tester.pumpAndSettle();
+
+    final getStartedButton = find.text('Get Started');
+    await tester.ensureVisible(getStartedButton);
+    await tester.tap(getStartedButton);
+    await tester.pumpAndSettle();
+
+    // Open Sign In tab (tab 4)
+    await tester.tap(find.text('Sign In').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Register Here'), findsOneWidget);
+
+    // Tap Register Here -> opens RegisterScreen via push (not pushReplacement)
+    final registerBtn = find.text('Register Here');
+    await tester.ensureVisible(registerBtn);
+    await tester.tap(registerBtn);
+    await tester.pumpAndSettle();
+    expect(find.text('Customer Registration & Verification'), findsOneWidget);
+    expect(find.textContaining('Demo Verification Code'), findsNothing);
+
+    // Popping back must return to MainNavigationShell (never a blank screen)
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.byType(NavigationBar), findsOneWidget);
+  });
 }
