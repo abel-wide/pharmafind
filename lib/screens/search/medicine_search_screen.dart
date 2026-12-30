@@ -29,7 +29,9 @@ class MedicineSearchScreen extends StatefulWidget {
 }
 
 class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
-  late TextEditingController _searchController;
+  late final TextEditingController _searchController =
+      TextEditingController(text: widget.initialQuery);
+  final ScrollController _categoryScrollController = ScrollController();
   String _selectedDosageForm = 'All Forms';
   String _selectedCategory = 'All Categories';
   late String _selectedArea;
@@ -62,7 +64,6 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
   @override
   void initState() {
     super.initState();
-    _searchController = TextEditingController(text: widget.initialQuery);
     _selectedArea = widget.locationService.currentSelectedArea;
     if (widget.initialCategory != null) {
       _selectedCategory = widget.initialCategory!;
@@ -72,7 +73,20 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _categoryScrollController.dispose();
     super.dispose();
+  }
+
+  void _scrollCategories(double delta) {
+    if (!_categoryScrollController.hasClients) return;
+    final pos = _categoryScrollController.position;
+    final target = (_categoryScrollController.offset + delta)
+        .clamp(0.0, pos.maxScrollExtent);
+    _categoryScrollController.animateTo(
+      target,
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOut,
+    );
   }
 
   @override
@@ -187,29 +201,58 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
             ),
           ),
 
-          // Category Chips Selector
+          // Category Chips Selector with visible horizontal Scrollbar & arrows
           SizedBox(
-            height: 38,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              itemCount: _categories.length,
-              separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (context, idx) {
-                final cat = _categories[idx];
-                final isSelected = cat == _selectedCategory;
-                return ChoiceChip(
-                  label: Text(cat, style: TextStyle(fontSize: 12, color: isSelected ? Colors.white : Colors.black87)),
-                  selected: isSelected,
-                  selectedColor: const Color(0xFF0F766E),
-                  backgroundColor: Colors.grey.shade100,
-                  onSelected: (_) {
-                    setState(() {
-                      _selectedCategory = cat;
-                    });
-                  },
-                );
-              },
+            height: 50,
+            child: Row(
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.chevron_left_rounded, size: 20),
+                  color: const Color(0xFF0F766E),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 36),
+                  tooltip: 'Scroll left',
+                  onPressed: () => _scrollCategories(-180),
+                ),
+                Expanded(
+                  child: Scrollbar(
+                    controller: _categoryScrollController,
+                    thumbVisibility: true,
+                    thickness: 4,
+                    radius: const Radius.circular(4),
+                    child: ListView.separated(
+                      controller: _categoryScrollController,
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.only(left: 4, right: 4, bottom: 10),
+                      itemCount: _categories.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      itemBuilder: (context, idx) {
+                        final cat = _categories[idx];
+                        final isSelected = cat == _selectedCategory;
+                        return ChoiceChip(
+                          label: Text(cat, style: TextStyle(fontSize: 12, color: isSelected ? Colors.white : Colors.black87)),
+                          selected: isSelected,
+                          selectedColor: const Color(0xFF0F766E),
+                          backgroundColor: Colors.grey.shade100,
+                          onSelected: (_) {
+                            setState(() {
+                              _selectedCategory = cat;
+                            });
+                          },
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.chevron_right_rounded, size: 20),
+                  color: const Color(0xFF0F766E),
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 32, minHeight: 36),
+                  tooltip: 'Scroll right',
+                  onPressed: () => _scrollCategories(180),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 6),

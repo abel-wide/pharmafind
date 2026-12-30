@@ -37,11 +37,25 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _categoryScrollController = ScrollController();
 
   @override
   void dispose() {
     _searchController.dispose();
+    _categoryScrollController.dispose();
     super.dispose();
+  }
+
+  void _scrollCategories(double delta) {
+    if (!_categoryScrollController.hasClients) return;
+    final pos = _categoryScrollController.position;
+    final target = (_categoryScrollController.offset + delta)
+        .clamp(0.0, pos.maxScrollExtent);
+    _categoryScrollController.animateTo(
+      target,
+      duration: const Duration(milliseconds: 240),
+      curve: Curves.easeOut,
+    );
   }
 
   void _navigateToSearch({String initialQuery = '', String? category}) {
@@ -287,23 +301,52 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               SizedBox(
-                height: 40,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                height: 52,
+                child: Row(
                   children: [
-                    _buildCategoryChip('Antibiotics', Icons.biotech),
-                    _buildCategoryChip('Analgesics', Icons.healing),
-                    _buildCategoryChip('Antidiabetic', Icons.bloodtype),
-                    _buildCategoryChip('Respiratory', Icons.air),
-                    _buildCategoryChip('Gastrointestinal', Icons.medication),
-                    _buildCategoryChip('Antihistamine', Icons.shield),
-                    _buildCategoryChip('Cardiovascular', Icons.favorite),
-                    _buildCategoryChip('Painkillers', Icons.health_and_safety_outlined),
-                    _buildCategoryChip('Vitamins & Supplements', Icons.wb_sunny_outlined),
-                    _buildCategoryChip('Antihypertensive Drugs', Icons.monitor_heart_outlined),
-                    _buildCategoryChip('Skin Care Medicines', Icons.spa_outlined),
-                    _buildCategoryChip('Eye & Ear Drops', Icons.visibility_outlined),
+                    IconButton(
+                      icon: const Icon(Icons.chevron_left_rounded, size: 20),
+                      color: const Color(0xFF0F766E),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 30, minHeight: 36),
+                      tooltip: 'Scroll left',
+                      onPressed: () => _scrollCategories(-180),
+                    ),
+                    Expanded(
+                      child: Scrollbar(
+                        controller: _categoryScrollController,
+                        thumbVisibility: true,
+                        thickness: 4,
+                        radius: const Radius.circular(4),
+                        child: ListView(
+                          controller: _categoryScrollController,
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.only(left: 4, right: 4, bottom: 10),
+                          children: [
+                            _buildCategoryChip('Antibiotics', Icons.biotech),
+                            _buildCategoryChip('Analgesics', Icons.healing),
+                            _buildCategoryChip('Antidiabetic', Icons.bloodtype),
+                            _buildCategoryChip('Respiratory', Icons.air),
+                            _buildCategoryChip('Gastrointestinal', Icons.medication),
+                            _buildCategoryChip('Antihistamine', Icons.shield),
+                            _buildCategoryChip('Cardiovascular', Icons.favorite),
+                            _buildCategoryChip('Painkillers', Icons.health_and_safety_outlined),
+                            _buildCategoryChip('Vitamins & Supplements', Icons.wb_sunny_outlined),
+                            _buildCategoryChip('Antihypertensive Drugs', Icons.monitor_heart_outlined),
+                            _buildCategoryChip('Skin Care Medicines', Icons.spa_outlined),
+                            _buildCategoryChip('Eye & Ear Drops', Icons.visibility_outlined),
+                          ],
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      icon: const Icon(Icons.chevron_right_rounded, size: 20),
+                      color: const Color(0xFF0F766E),
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(minWidth: 30, minHeight: 36),
+                      tooltip: 'Scroll right',
+                      onPressed: () => _scrollCategories(180),
+                    ),
                   ],
                 ),
               ),

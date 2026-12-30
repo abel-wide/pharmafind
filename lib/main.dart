@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'services/auth_service.dart';
 import 'services/database_service.dart';
@@ -20,6 +21,16 @@ Future<void> main() async {
   runApp(const PharmaFindApp());
 }
 
+class PharmaFindScrollBehavior extends MaterialScrollBehavior {
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.mouse,
+        PointerDeviceKind.trackpad,
+        PointerDeviceKind.stylus,
+      };
+}
+
 class PharmaFindApp extends StatelessWidget {
   const PharmaFindApp({super.key});
 
@@ -28,6 +39,7 @@ class PharmaFindApp extends StatelessWidget {
     return MaterialApp(
       title: 'PharmaFind',
       debugShowCheckedModeBanner: false,
+      scrollBehavior: PharmaFindScrollBehavior(),
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
