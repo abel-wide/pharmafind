@@ -77,12 +77,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: const Icon(Icons.lock_outline, size: 40, color: Color(0xFF0F766E)),
                   ),
                   const SizedBox(height: 12),
-                  const Text('Access PharmaFind', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+                  Text(
+                    lang.isAmharic ? 'ወደ መድኃኒት መፈለጊያ ይግቡ' : 'Access PharmaFind',
+                    style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                  ),
                   const SizedBox(height: 4),
-                  const Text(
-                    'Sign in to bookmark medicines, manage listings, or moderate the platform.',
+                  Text(
+                    lang.isAmharic
+                        ? 'መድኃኒቶችን ለማስቀመጥ፣ ዝርዝሮችን ለማስተዳደር ወይም መድረኩን ለመቆጣጠር ይግቡ።'
+                        : 'Sign in to bookmark medicines, manage listings, or moderate the platform.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.grey, fontSize: 13),
+                    style: const TextStyle(color: Colors.grey, fontSize: 13),
                   ),
                 ],
               ),
@@ -133,7 +138,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   foregroundColor: Colors.white,
                 ),
                 onPressed: _loginWithForm,
-                child: const Text('Sign In', style: TextStyle(fontSize: 16)),
+                child: Text(lang.t('sign_in_btn'), style: const TextStyle(fontSize: 16)),
               ),
             ),
 
@@ -144,7 +149,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 alignment: WrapAlignment.center,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  const Text("Don't have an account?"),
+                  Text(lang.isAmharic ? 'መለያ የለዎትም?' : "Don't have an account?"),
                   TextButton(
                     onPressed: () {
                       final route = MaterialPageRoute(
@@ -157,7 +162,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         Navigator.of(context).push(route);
                       }
                     },
-                    child: const Text('Register Here'),
+                    child: Text(lang.isAmharic ? 'እዚህ ይመዝገቡ' : 'Register Here'),
                   ),
                 ],
               ),

@@ -65,6 +65,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('መድኃኒቶች'), findsAtLeastNWidgets(1));
     expect(find.text('ፋርማሲዎች'), findsAtLeastNWidgets(1));
+    expect(find.text('ይግቡ'), findsAtLeastNWidgets(1));
   });
 
   testWidgets('Mobile responsive layout test on narrow 320px phone screen',

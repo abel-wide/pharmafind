@@ -88,7 +88,7 @@ class LanguageService extends ChangeNotifier {
     'nav_my_pharmacy': {'en': 'My Pharmacy', 'am': 'ፋርማሲዬ'},
     'nav_reviews': {'en': 'Reviews', 'am': 'ግምገማዎች'},
     'nav_saved': {'en': 'Saved', 'am': 'የተቀመጡ'},
-    'nav_sign_in': {'en': 'Sign In', 'am': 'ግባ'},
+    'nav_sign_in': {'en': 'Sign In', 'am': 'ይግቡ'},
 
     // Role Switcher Bar
     'actor_role': {'en': 'Actor Role:', 'am': 'የተጠቃሚ ሚና:'},
@@ -318,7 +318,7 @@ class LanguageService extends ChangeNotifier {
     'email_label': {'en': 'Email Address', 'am': 'ኢሜይል አድራሻ'},
     'password_label': {'en': 'Password', 'am': 'የይለፍ ቃል'},
     'display_name_label': {'en': 'Full Name', 'am': 'ሙሉ ስም'},
-    'sign_in_btn': {'en': 'Sign In', 'am': 'ግባ'},
+    'sign_in_btn': {'en': 'Sign In', 'am': 'ይግቡ'},
     'sign_out_btn': {'en': 'Sign Out', 'am': 'ውጣ'},
     'saved_items_title': {
       'en': 'Saved Items & Bookmarks',
