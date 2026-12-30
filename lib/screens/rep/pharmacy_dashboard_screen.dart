@@ -5,6 +5,8 @@ import '../../services/language_service.dart';
 import '../../models/user_model.dart';
 import '../../models/pharmacy_model.dart';
 import '../../models/listing_model.dart';
+import '../../models/reservation_model.dart';
+import '../../widgets/notifications_sheet.dart';
 import 'manage_listings_screen.dart';
 
 class PharmacyDashboardScreen extends StatelessWidget {
@@ -27,6 +29,26 @@ class PharmacyDashboardScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(lang.t('rep_dashboard_title'), style: const TextStyle(fontWeight: FontWeight.bold)),
+        actions: [
+          Builder(
+            builder: (context) {
+              final unread = dbService.getUnreadNotificationCount(user);
+              return IconButton(
+                tooltip: lang.isAmharic ? 'ማሳወቂያዎች' : 'Notifications',
+                icon: Badge(
+                  isLabelVisible: unread > 0,
+                  label: Text('$unread'),
+                  child: const Icon(Icons.notifications_outlined),
+                ),
+                onPressed: () => NotificationsSheet.show(
+                  context,
+                  user: user,
+                  dbService: dbService,
+                ),
+              );
+            },
+          ),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
@@ -151,6 +173,173 @@ class PharmacyDashboardScreen extends StatelessWidget {
                   ),
                 ),
               ),
+              const SizedBox(height: 16),
+
+              // Inventory Alerts & Reservation Summary
+              Builder(
+                builder: (context) {
+                  final lowStock = dbService.getLowStockListings(pharmacy.id);
+                  final expiring = dbService.getExpiringListings(pharmacy.id);
+                  final pharmReservations = dbService.getReservationsForPharmacy(pharmacy.id);
+                  final pendingRes = pharmReservations
+                      .where((r) => r.status == ReservationStatus.pending)
+                      .length;
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildAlertTile(
+                              'Low Stock',
+                              '${lowStock.length}',
+                              Colors.orange.shade700,
+                              Icons.warning_amber_rounded,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _buildAlertTile(
+                              'Expiring <=30d',
+                              '${expiring.length}',
+                              Colors.red.shade700,
+                              Icons.event_busy_outlined,
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _buildAlertTile(
+                              'Pending Res.',
+                              '$pendingRes',
+                              const Color(0xFF0F766E),
+                              Icons.receipt_long_outlined,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Customer Reservation Requests',
+                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 8),
+                      if (pharmReservations.isEmpty)
+                        Card(
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Text(
+                              'No reservation requests for ${pharmacy.name} yet.',
+                              style: const TextStyle(color: Colors.grey, fontSize: 12.5),
+                            ),
+                          ),
+                        )
+                      else
+                        ...pharmReservations.map((res) {
+                          final med = dbService.getMedicine(res.medicineId);
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          '${med?.genericName ?? "Medicine"} (${res.quantity}x)',
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                      ),
+                                      Chip(
+                                        label: Text(
+                                          res.status.displayName(),
+                                          style: const TextStyle(fontSize: 11),
+                                        ),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                    ],
+                                  ),
+                                  Text(
+                                    'Customer: ${res.customerName}',
+                                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
+                                  ),
+                                  if (res.notes != null && res.notes!.isNotEmpty)
+                                    Text(
+                                      'Note: ${res.notes!}',
+                                      style: const TextStyle(fontSize: 11.5, fontStyle: FontStyle.italic),
+                                    ),
+                                  const SizedBox(height: 8),
+                                  Wrap(
+                                    spacing: 8,
+                                    children: [
+                                      if (res.status == ReservationStatus.pending) ...[
+                                        ElevatedButton(
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: const Color(0xFF0F766E),
+                                            foregroundColor: Colors.white,
+                                            visualDensity: VisualDensity.compact,
+                                          ),
+                                          onPressed: () => dbService.updateReservationStatus(
+                                            reservationId: res.id,
+                                            newStatus: ReservationStatus.accepted,
+                                            actingUser: user,
+                                          ),
+                                          child: const Text('Accept'),
+                                        ),
+                                        OutlinedButton(
+                                          onPressed: () => dbService.updateReservationStatus(
+                                            reservationId: res.id,
+                                            newStatus: ReservationStatus.rejected,
+                                            actingUser: user,
+                                          ),
+                                          child: const Text('Reject'),
+                                        ),
+                                      ] else if (res.status == ReservationStatus.accepted) ...[
+                                        ElevatedButton(
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: const Color(0xFF0F766E),
+                                            foregroundColor: Colors.white,
+                                            visualDensity: VisualDensity.compact,
+                                          ),
+                                          onPressed: () => dbService.updateReservationStatus(
+                                            reservationId: res.id,
+                                            newStatus: ReservationStatus.readyForPickup,
+                                            actingUser: user,
+                                          ),
+                                          child: const Text('Ready for Pickup'),
+                                        ),
+                                      ] else if (res.status == ReservationStatus.readyForPickup) ...[
+                                        ElevatedButton(
+                                          style: ElevatedButton.styleFrom(
+                                            backgroundColor: const Color(0xFF15803D),
+                                            foregroundColor: Colors.white,
+                                            visualDensity: VisualDensity.compact,
+                                          ),
+                                          onPressed: () => dbService.updateReservationStatus(
+                                            reservationId: res.id,
+                                            newStatus: ReservationStatus.collected,
+                                            actingUser: user,
+                                          ),
+                                          child: const Text('Mark Collected'),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        }),
+                    ],
+                  );
+                },
+              ),
             ] else ...[
               // No linked pharmacy yet
               Card(
@@ -268,6 +457,25 @@ class PharmacyDashboardScreen extends StatelessWidget {
             Text(label, textAlign: TextAlign.center, style: TextStyle(fontSize: 10, color: color, fontWeight: FontWeight.w600)),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildAlertTile(String label, String value, Color color, IconData icon) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: color.withOpacity(0.25)),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, color: color, size: 18),
+          const SizedBox(height: 4),
+          Text(value, style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: color)),
+          Text(label, style: const TextStyle(fontSize: 10.5, color: Colors.black87), textAlign: TextAlign.center),
+        ],
       ),
     );
   }

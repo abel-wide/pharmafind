@@ -59,6 +59,8 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
     'Antihypertensive Drugs',
     'Skin Care Medicines',
     'Eye & Ear Drops',
+    'First Aid Medicines',
+    'Other Medicines',
   ];
 
   @override

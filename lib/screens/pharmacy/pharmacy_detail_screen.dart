@@ -321,6 +321,99 @@ class _PharmacyDetailScreenState extends State<PharmacyDetailScreen> {
               },
             ),
 
+            // Customer Reviews & Ratings Section
+            Builder(
+              builder: (context) {
+                final reviews = widget.dbService.getReviewsForPharmacy(widget.pharmacy.id);
+                final avgRating = widget.dbService.getAverageRatingForPharmacy(widget.pharmacy.id);
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Row(
+                            children: [
+                              const Icon(Icons.star_rounded, color: Colors.amber, size: 20),
+                              const SizedBox(width: 4),
+                              Text(
+                                reviews.isEmpty
+                                    ? 'Customer Reviews'
+                                    : '${avgRating.toStringAsFixed(1)} (${reviews.length} ${reviews.length == 1 ? "review" : "reviews"})',
+                                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                          TextButton.icon(
+                            onPressed: () => _showReviewDialog(context, widget.pharmacy),
+                            icon: const Icon(Icons.rate_review_outlined, size: 16),
+                            label: const Text('Write Review'),
+                          ),
+                        ],
+                      ),
+                      if (reviews.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            'No reviews yet. Be the first to rate this pharmacy.',
+                            style: TextStyle(fontSize: 12, color: Colors.grey),
+                          ),
+                        )
+                      else
+                        ...reviews.take(5).map(
+                          (rev) => Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            elevation: 0,
+                            color: Colors.grey.shade50,
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Text(
+                                        rev.userName,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 12.5,
+                                        ),
+                                      ),
+                                      Row(
+                                        children: List.generate(
+                                          5,
+                                          (i) => Icon(
+                                            i < rev.rating
+                                                ? Icons.star_rounded
+                                                : Icons.star_border_rounded,
+                                            size: 14,
+                                            color: Colors.amber,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (rev.comment.isNotEmpty) ...[
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      rev.comment,
+                                      style: const TextStyle(fontSize: 12, color: Colors.black87),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+
             const SizedBox(height: 24),
           ],
         ),
@@ -418,6 +511,86 @@ class _PharmacyDetailScreenState extends State<PharmacyDetailScreen> {
           const SizedBox(width: 8),
           Expanded(child: Text(step, style: const TextStyle(fontSize: 12))),
         ],
+      ),
+    );
+  }
+
+  void _showReviewDialog(BuildContext context, Pharmacy pharmacy) {
+    if (!widget.authService.isAuthenticated) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please sign in to submit a pharmacy review.')),
+      );
+      return;
+    }
+
+    int selectedRating = 5;
+    final commentController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text('Review ${pharmacy.name}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (i) {
+                  final star = i + 1;
+                  return IconButton(
+                    icon: Icon(
+                      star <= selectedRating
+                          ? Icons.star_rounded
+                          : Icons.star_border_rounded,
+                      color: Colors.amber,
+                      size: 30,
+                    ),
+                    onPressed: () => setDialogState(() => selectedRating = star),
+                  );
+                }),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: commentController,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Your experience (optional)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0F766E),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                widget.dbService.submitPharmacyReview(
+                  pharmacyId: pharmacy.id,
+                  user: widget.authService.currentUser,
+                  rating: selectedRating,
+                  comment: commentController.text,
+                );
+                Navigator.pop(ctx);
+                setState(() {});
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Thank you for your review!'),
+                    backgroundColor: Color(0xFF0F766E),
+                  ),
+                );
+              },
+              child: const Text('Submit'),
+            ),
+          ],
+        ),
       ),
     );
   }

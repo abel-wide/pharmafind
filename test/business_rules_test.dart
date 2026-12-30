@@ -3,6 +3,7 @@ import 'package:pharmafind/models/user_model.dart';
 import 'package:pharmafind/models/pharmacy_model.dart';
 import 'package:pharmafind/models/medicine_model.dart';
 import 'package:pharmafind/models/listing_model.dart';
+import 'package:pharmafind/models/reservation_model.dart';
 import 'package:pharmafind/services/database_service.dart';
 import 'package:pharmafind/services/auth_service.dart';
 import 'package:pharmafind/services/location_service.dart';
@@ -163,6 +164,60 @@ void main() {
       auth.registerCustomer(name: 'Abel', email: 'abel@pharmafind.et');
       expect(auth.currentUser.email, equals('abel@pharmafind.et'));
       expect(auth.currentUser.role, equals(UserRole.customer));
+    });
+
+    test('Test 10 [Reservations, Stock Validation, Notifications & Reviews]', () {
+      final customer = AuthService.customerUser;
+      final rep = AuthService.pharmacyRepUser;
+      final listing = db.getListing('list_1')!;
+      final initialQty = listing.quantity;
+
+      // Overselling is rejected
+      final oversell = db.submitReservation(
+        listingId: listing.id,
+        quantity: initialQty + 10,
+        customer: customer,
+      );
+      expect(oversell, isNull);
+
+      // Valid reservation decrements stock and creates notifications
+      final reservation = db.submitReservation(
+        listingId: listing.id,
+        quantity: 2,
+        customer: customer,
+        notes: 'Will pick up this afternoon',
+      );
+      expect(reservation, isNotNull);
+      expect(db.getListing('list_1')!.quantity, equals(initialQty - 2));
+      expect(db.getUnreadNotificationCount(customer), greaterThan(0));
+
+      // Rep accepts, then cancels -> stock restored on rejection
+      expect(
+        db.updateReservationStatus(
+          reservationId: reservation!.id,
+          newStatus: ReservationStatus.accepted,
+          actingUser: rep,
+        ),
+        isTrue,
+      );
+      expect(
+        db.updateReservationStatus(
+          reservationId: reservation.id,
+          newStatus: ReservationStatus.rejected,
+          actingUser: rep,
+        ),
+        isTrue,
+      );
+      expect(db.getListing('list_1')!.quantity, equals(initialQty));
+
+      // Pharmacy review updates average rating
+      db.submitPharmacyReview(
+        pharmacyId: 'pharm_2',
+        user: customer,
+        rating: 5,
+        comment: 'Fast service',
+      );
+      expect(db.getAverageRatingForPharmacy('pharm_2'), equals(5.0));
     });
   });
 }

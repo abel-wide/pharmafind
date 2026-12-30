@@ -229,12 +229,42 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
 
   Widget _buildPharmaciesTab() {
     final allPharmacies = widget.dbService.pharmacies;
+    final verifiedCount =
+        allPharmacies.where((p) => p.status == PharmacyStatus.approved).length;
+    final pendingCount =
+        allPharmacies.where((p) => p.status == PharmacyStatus.pending).length;
+    final totalReservations = widget.dbService.reservations.length;
 
     return ListView.builder(
       padding: const EdgeInsets.all(16),
-      itemCount: allPharmacies.length,
+      itemCount: allPharmacies.length + 1,
       itemBuilder: (context, index) {
-        final p = allPharmacies[index];
+        if (index == 0) {
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF0FDFA),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: const Color(0xFF99F6E4)),
+            ),
+            child: Wrap(
+              spacing: 16,
+              runSpacing: 8,
+              children: [
+                Text(
+                  'Pharmacies: ${allPharmacies.length} ($verifiedCount verified, $pendingCount pending)',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12.5),
+                ),
+                Text(
+                  'Medicines: ${widget.dbService.medicines.length} • Reservations: $totalReservations',
+                  style: const TextStyle(fontSize: 12.5, color: Color(0xFF0F766E)),
+                ),
+              ],
+            ),
+          );
+        }
+        final p = allPharmacies[index - 1];
 
         Color badgeColor;
         switch (p.status) {

@@ -8,6 +8,7 @@ import '../models/user_model.dart';
 import '../models/listing_model.dart';
 import '../widgets/custom_dropdown.dart';
 import '../widgets/disclaimer_banner.dart';
+import '../widgets/notifications_sheet.dart';
 import 'search/medicine_search_screen.dart';
 import 'search/medicine_detail_screen.dart';
 import 'pharmacy/pharmacy_list_screen.dart';
@@ -78,17 +79,19 @@ class _HomeScreenState extends State<HomeScreen> {
     final activePharmacies = widget.dbService.getActivePharmacies();
     final allMedicines = widget.dbService.medicines;
     final lang = LanguageService();
+    final isNarrow = MediaQuery.sizeOf(context).width < 360;
 
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: isNarrow ? 8 : 16,
         title: Row(
           children: [
             SvgPicture.asset(
               'assets/icons/pharmafind_logo.svg',
-              width: 32,
-              height: 32,
+              width: isNarrow ? 26 : 32,
+              height: isNarrow ? 26 : 32,
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: isNarrow ? 6 : 8),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -96,7 +99,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   Text(
                     lang.t('app_name'),
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                      fontSize: isNarrow ? 15 : 17,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
                   Text(
                     lang.t('app_subtitle'),
@@ -111,9 +117,9 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           // Manual Area Selector (FR-16) using CustomDropdown
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 150),
+              constraints: BoxConstraints(maxWidth: isNarrow ? 108 : 150),
               child: CustomDropdown<String>(
                 value: widget.locationService.currentSelectedArea,
                 expand: false,
@@ -151,6 +157,27 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
               ),
             ),
+          ),
+          // In-App Notifications Bell
+          Builder(
+            builder: (context) {
+              final unread = widget.dbService.getUnreadNotificationCount(user);
+              return IconButton(
+                tooltip: lang.isAmharic ? 'ማሳወቂያዎች' : 'Notifications',
+                icon: Badge(
+                  isLabelVisible: unread > 0,
+                  label: Text('$unread'),
+                  child: const Icon(Icons.notifications_outlined),
+                ),
+                onPressed: () {
+                  NotificationsSheet.show(
+                    context,
+                    user: user,
+                    dbService: widget.dbService,
+                  );
+                },
+              );
+            },
           ),
           // Saved Items shortcut for registered customers
           if (widget.authService.canBookmarkOrReport)
@@ -335,6 +362,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             _buildCategoryChip('Antihypertensive Drugs', Icons.monitor_heart_outlined),
                             _buildCategoryChip('Skin Care Medicines', Icons.spa_outlined),
                             _buildCategoryChip('Eye & Ear Drops', Icons.visibility_outlined),
+                            _buildCategoryChip('First Aid Medicines', Icons.medical_services_outlined),
+                            _buildCategoryChip('Other Medicines', Icons.category_outlined),
                           ],
                         ),
                       ),

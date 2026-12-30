@@ -5,6 +5,9 @@ import '../models/medicine_model.dart';
 import '../models/listing_model.dart';
 import '../models/report_model.dart';
 import '../models/activity_log_model.dart';
+import '../models/reservation_model.dart';
+import '../models/notification_model.dart';
+import '../models/review_model.dart';
 
 class DatabaseService extends ChangeNotifier {
   static final DatabaseService _instance = DatabaseService._internal();
@@ -19,6 +22,9 @@ class DatabaseService extends ChangeNotifier {
   final List<InformationReport> _reports = [];
   final List<SavedItem> _savedItems = [];
   final List<ActivityLog> _activityLogs = [];
+  final List<MedicineReservation> _reservations = [];
+  final List<AppNotification> _notifications = [];
+  final List<PharmacyReview> _reviews = [];
 
   // Getters
   List<Pharmacy> get pharmacies => List.unmodifiable(_pharmacies);
@@ -28,6 +34,12 @@ class DatabaseService extends ChangeNotifier {
   List<SavedItem> get savedItems => List.unmodifiable(_savedItems);
   List<ActivityLog> get activityLogs =>
       List.unmodifiable(_activityLogs..sort((a, b) => b.timestamp.compareTo(a.timestamp)));
+  List<MedicineReservation> get reservations =>
+      List.unmodifiable(_reservations..sort((a, b) => b.createdAt.compareTo(a.createdAt)));
+  List<AppNotification> get notifications =>
+      List.unmodifiable(_notifications..sort((a, b) => b.createdAt.compareTo(a.createdAt)));
+  List<PharmacyReview> get reviews =>
+      List.unmodifiable(_reviews..sort((a, b) => b.createdAt.compareTo(a.createdAt)));
 
   /// FR-06: Only approved and active pharmacy profiles shall appear in public search results.
   List<Pharmacy> getActivePharmacies({String? areaFilter}) {
@@ -135,6 +147,9 @@ class DatabaseService extends ChangeNotifier {
     required User updatingUser,
     String? notes,
     double? price,
+    int? quantity,
+    String? batchNumber,
+    DateTime? expiryDate,
   }) {
     final index = _listings.indexWhere((l) => l.id == listingId);
     if (index == -1) return false;
@@ -153,6 +168,9 @@ class DatabaseService extends ChangeNotifier {
       updatedByUserId: updatingUser.id,
       notes: notes ?? oldListing.notes,
       price: price ?? oldListing.price,
+      quantity: quantity ?? oldListing.quantity,
+      batchNumber: batchNumber ?? oldListing.batchNumber,
+      expiryDate: expiryDate ?? oldListing.expiryDate,
     );
 
     _listings[index] = updated;
@@ -167,6 +185,16 @@ class DatabaseService extends ChangeNotifier {
           'Updated availability of ${med?.genericName ?? "Medicine"} to "${newStatus.displayName}".',
     );
 
+    if (updated.isLowStock) {
+      _addNotification(
+        userId: 'pharmacy:${updated.pharmacyId}',
+        type: NotificationType.lowStockAlert,
+        title: 'Low Stock Alert',
+        message:
+            '${med?.genericName ?? "Medicine"} has low stock (${updated.quantity} units remaining).',
+      );
+    }
+
     notifyListeners();
     return true;
   }
@@ -179,6 +207,9 @@ class DatabaseService extends ChangeNotifier {
     required User creatingUser,
     String? notes,
     double? price,
+    int quantity = 20,
+    String? batchNumber,
+    DateTime? expiryDate,
   }) {
     // Check permission
     if (!creatingUser.isAdmin &&
@@ -199,6 +230,9 @@ class DatabaseService extends ChangeNotifier {
         updatingUser: creatingUser,
         notes: notes,
         price: price,
+        quantity: quantity,
+        batchNumber: batchNumber,
+        expiryDate: expiryDate,
       );
     }
 
@@ -211,6 +245,9 @@ class DatabaseService extends ChangeNotifier {
       updatedByUserId: creatingUser.id,
       notes: notes,
       price: price,
+      quantity: quantity,
+      batchNumber: batchNumber,
+      expiryDate: expiryDate,
     );
 
     _listings.add(newListing);
@@ -465,6 +502,268 @@ class DatabaseService extends ChangeNotifier {
     return _savedItems.where((item) => item.userId == userId).toList();
   }
 
+  // --- Medicine Reservations & Stock Validation ---
+
+  List<MedicineReservation> getReservationsForCustomer(String userId) {
+    return reservations.where((r) => r.customerUserId == userId).toList();
+  }
+
+  List<MedicineReservation> getReservationsForPharmacy(String pharmacyId) {
+    return reservations.where((r) => r.pharmacyId == pharmacyId).toList();
+  }
+
+  /// Submits a medicine reservation with stock validation to prevent overselling.
+  MedicineReservation? submitReservation({
+    required String listingId,
+    required int quantity,
+    required User customer,
+    String? notes,
+  }) {
+    if (quantity <= 0) return null;
+    final listingIdx = _listings.indexWhere((l) => l.id == listingId);
+    if (listingIdx == -1) return null;
+
+    final listing = _listings[listingIdx];
+    if (listing.status == AvailabilityStatus.unavailable ||
+        listing.quantity < quantity) {
+      return null;
+    }
+
+    final remaining = listing.quantity - quantity;
+    final nextStatus = remaining == 0
+        ? AvailabilityStatus.unavailable
+        : (remaining <= 5 ? AvailabilityStatus.limited : listing.status);
+
+    _listings[listingIdx] = listing.copyWith(
+      quantity: remaining,
+      status: nextStatus,
+      lastUpdated: DateTime.now(),
+    );
+
+    final now = DateTime.now();
+    final reservation = MedicineReservation(
+      id: 'res_${now.millisecondsSinceEpoch}',
+      customerUserId: customer.id,
+      customerName: customer.displayName,
+      pharmacyId: listing.pharmacyId,
+      medicineId: listing.medicineId,
+      listingId: listing.id,
+      quantity: quantity,
+      unitPrice: listing.price,
+      status: ReservationStatus.pending,
+      notes: notes,
+      createdAt: now,
+      updatedAt: now,
+    );
+    _reservations.add(reservation);
+
+    final med = getMedicine(listing.medicineId);
+    final pharm = getPharmacy(listing.pharmacyId);
+
+    _addNotification(
+      userId: customer.id,
+      type: NotificationType.reservationUpdate,
+      title: 'Reservation Submitted',
+      message:
+          'Requested $quantity x ${med?.genericName ?? "Medicine"} at ${pharm?.name ?? "Pharmacy"}.',
+    );
+    _addNotification(
+      userId: 'pharmacy:${listing.pharmacyId}',
+      type: NotificationType.reservationUpdate,
+      title: 'New Reservation Request',
+      message:
+          '${customer.displayName} requested $quantity x ${med?.genericName ?? "Medicine"}.',
+    );
+
+    _logActivity(
+      userId: customer.id,
+      userDisplayName: customer.displayName,
+      actionType: 'RESERVATION_CREATED',
+      description:
+          'Reserved $quantity x ${med?.genericName ?? "Medicine"} at ${pharm?.name ?? "Pharmacy"}.',
+    );
+
+    notifyListeners();
+    return reservation;
+  }
+
+  /// Updates reservation status (pharmacy rep/admin or customer cancellation).
+  bool updateReservationStatus({
+    required String reservationId,
+    required ReservationStatus newStatus,
+    required User actingUser,
+    String? responseNote,
+  }) {
+    final idx = _reservations.indexWhere((r) => r.id == reservationId);
+    if (idx == -1) return false;
+
+    final current = _reservations[idx];
+    final isCustomerCancel = newStatus == ReservationStatus.cancelled &&
+        actingUser.id == current.customerUserId &&
+        (current.status == ReservationStatus.pending ||
+            current.status == ReservationStatus.accepted);
+    final isPharmacyAuthorized = actingUser.isAdmin ||
+        (actingUser.isPharmacyRep &&
+            actingUser.linkedPharmacyId == current.pharmacyId);
+
+    if (!isCustomerCancel && !isPharmacyAuthorized) return false;
+
+    // Restore stock if rejecting or cancelling an active reservation
+    final shouldRestoreStock = (newStatus == ReservationStatus.rejected ||
+            newStatus == ReservationStatus.cancelled ||
+            newStatus == ReservationStatus.expired) &&
+        (current.status == ReservationStatus.pending ||
+            current.status == ReservationStatus.accepted ||
+            current.status == ReservationStatus.readyForPickup);
+
+    if (shouldRestoreStock) {
+      final listIdx = _listings.indexWhere((l) => l.id == current.listingId);
+      if (listIdx != -1) {
+        final listing = _listings[listIdx];
+        final restoredQty = listing.quantity + current.quantity;
+        _listings[listIdx] = listing.copyWith(
+          quantity: restoredQty,
+          status: restoredQty > 5
+              ? AvailabilityStatus.available
+              : AvailabilityStatus.limited,
+          lastUpdated: DateTime.now(),
+        );
+      }
+    }
+
+    _reservations[idx] = current.copyWith(
+      status: newStatus,
+      pharmacyResponseNote: responseNote,
+      updatedAt: DateTime.now(),
+    );
+
+    final med = getMedicine(current.medicineId);
+    final pharm = getPharmacy(current.pharmacyId);
+
+    _addNotification(
+      userId: current.customerUserId,
+      type: NotificationType.reservationUpdate,
+      title: 'Reservation ${newStatus.displayName()}',
+      message:
+          '${med?.genericName ?? "Medicine"} at ${pharm?.name ?? "Pharmacy"} is now ${newStatus.displayName()}.',
+    );
+
+    _logActivity(
+      userId: actingUser.id,
+      userDisplayName: actingUser.displayName,
+      actionType: 'RESERVATION_UPDATED',
+      description:
+          'Updated reservation #$reservationId to ${newStatus.displayName()}.',
+    );
+
+    notifyListeners();
+    return true;
+  }
+
+  // --- Inventory Alerts (Low Stock & Expiring Soon) ---
+
+  List<PharmacyListing> getLowStockListings(String pharmacyId) {
+    return _listings
+        .where((l) => l.pharmacyId == pharmacyId && l.isLowStock)
+        .toList();
+  }
+
+  List<PharmacyListing> getExpiringListings(String pharmacyId) {
+    return _listings
+        .where((l) => l.pharmacyId == pharmacyId && l.isExpiringSoon)
+        .toList();
+  }
+
+  // --- In-App Notifications ---
+
+  List<AppNotification> getNotificationsForUser(User user) {
+    return notifications.where((n) {
+      if (n.userId == user.id || n.userId == 'all') return true;
+      if (user.isPharmacyRep &&
+          user.linkedPharmacyId != null &&
+          n.userId == 'pharmacy:${user.linkedPharmacyId}') {
+        return true;
+      }
+      if (user.isAdmin) return true;
+      return false;
+    }).toList();
+  }
+
+  int getUnreadNotificationCount(User user) {
+    return getNotificationsForUser(user).where((n) => !n.isRead).length;
+  }
+
+  void markNotificationRead(String notificationId) {
+    final idx = _notifications.indexWhere((n) => n.id == notificationId);
+    if (idx != -1 && !_notifications[idx].isRead) {
+      _notifications[idx] = _notifications[idx].copyWith(isRead: true);
+      notifyListeners();
+    }
+  }
+
+  void markAllNotificationsRead(User user) {
+    final userIds = getNotificationsForUser(user).map((n) => n.id).toSet();
+    bool changed = false;
+    for (int i = 0; i < _notifications.length; i++) {
+      if (userIds.contains(_notifications[i].id) && !_notifications[i].isRead) {
+        _notifications[i] = _notifications[i].copyWith(isRead: true);
+        changed = true;
+      }
+    }
+    if (changed) notifyListeners();
+  }
+
+  void _addNotification({
+    required String userId,
+    required NotificationType type,
+    required String title,
+    required String message,
+  }) {
+    _notifications.add(
+      AppNotification(
+        id: 'notif_${DateTime.now().microsecondsSinceEpoch}',
+        userId: userId,
+        type: type,
+        title: title,
+        message: message,
+        createdAt: DateTime.now(),
+      ),
+    );
+  }
+
+  // --- Pharmacy Reviews & Ratings ---
+
+  List<PharmacyReview> getReviewsForPharmacy(String pharmacyId) {
+    return reviews.where((r) => r.pharmacyId == pharmacyId).toList();
+  }
+
+  double getAverageRatingForPharmacy(String pharmacyId) {
+    final list = getReviewsForPharmacy(pharmacyId);
+    if (list.isEmpty) return 0.0;
+    final sum = list.fold<int>(0, (acc, r) => acc + r.rating);
+    return sum / list.length;
+  }
+
+  PharmacyReview submitPharmacyReview({
+    required String pharmacyId,
+    required User user,
+    required int rating,
+    required String comment,
+  }) {
+    final review = PharmacyReview(
+      id: 'rev_${DateTime.now().millisecondsSinceEpoch}',
+      pharmacyId: pharmacyId,
+      userId: user.id,
+      userName: user.displayName,
+      rating: rating.clamp(1, 5),
+      comment: comment.trim(),
+      createdAt: DateTime.now(),
+    );
+    _reviews.add(review);
+    notifyListeners();
+    return review;
+  }
+
   void _logActivity({
     required String userId,
     required String userDisplayName,
@@ -715,6 +1014,36 @@ class DatabaseService extends ChangeNotifier {
         educationalReviewStatus: ReviewStatus.approved,
         category: 'Eye & Ear Drops',
         createdAt: now.subtract(const Duration(days: 15)),
+      ),
+      MedicineProduct(
+        id: 'med_16',
+        genericName: 'Povidone-Iodine Solution',
+        brandName: 'Betadine Antiseptic',
+        strength: '10%',
+        dosageForm: 'Solution',
+        manufacturer: 'Mundipharma',
+        manufacturingCountry: 'Germany',
+        educationalDescription:
+            'Broad-spectrum topical antiseptic used for minor wound cleansing and first aid care.',
+        educationalSource: 'First Aid Essentials Guide',
+        educationalReviewStatus: ReviewStatus.approved,
+        category: 'First Aid Medicines',
+        createdAt: now.subtract(const Duration(days: 12)),
+      ),
+      MedicineProduct(
+        id: 'med_17',
+        genericName: 'Oral Rehydration Salts (ORS)',
+        brandName: 'Lemlem ORS',
+        strength: '20.5 g Sachet',
+        dosageForm: 'Powder',
+        manufacturer: 'EPHARM',
+        manufacturingCountry: 'Ethiopia',
+        educationalDescription:
+            'Balanced electrolyte powder used to prevent and treat dehydration caused by diarrhea.',
+        educationalSource: 'WHO Essential Medicines List',
+        educationalReviewStatus: ReviewStatus.approved,
+        category: 'Other Medicines',
+        createdAt: now.subtract(const Duration(days: 10)),
       ),
     ]);
 
@@ -1771,6 +2100,8 @@ class DatabaseService extends ChangeNotifier {
       'med_13',
       'med_14',
       'med_15',
+      'med_16',
+      'med_17',
     ];
     for (int i = 6; i <= 55; i++) {
       final medA = baselineMedIds[(i - 1) % baselineMedIds.length];
@@ -1784,6 +2115,9 @@ class DatabaseService extends ChangeNotifier {
           lastUpdated: now.subtract(Duration(hours: (i % 18) + 1)),
           updatedByUserId: 'user_rep_$i',
           price: 8.50 + (i % 12),
+          quantity: i % 5 == 0 ? 4 : 24,
+          batchNumber: 'BN-${202600 + i}A',
+          expiryDate: now.add(Duration(days: i % 7 == 0 ? 18 : 240)),
         ),
       );
       _listings.add(
@@ -1795,6 +2129,9 @@ class DatabaseService extends ChangeNotifier {
           lastUpdated: now.subtract(Duration(hours: (i % 10) + 2)),
           updatedByUserId: 'user_rep_$i',
           price: 5.00 + (i % 9),
+          quantity: 30,
+          batchNumber: 'BN-${202600 + i}B',
+          expiryDate: now.add(const Duration(days: 300)),
         ),
       );
     }
@@ -1851,6 +2188,47 @@ class DatabaseService extends ChangeNotifier {
         actionType: 'AVAILABILITY_UPDATE',
         description: 'Updated availability of Amoxicillin 500 mg to "Available".',
         timestamp: now.subtract(const Duration(hours: 1, minutes: 30)),
+      ),
+    ]);
+
+    // 6. Initial Pharmacy Reviews & Notifications
+    _reviews.addAll([
+      PharmacyReview(
+        id: 'rev_init_1',
+        pharmacyId: 'pharm_1',
+        userId: 'user_customer_1',
+        userName: 'John Doe',
+        rating: 5,
+        comment: '24-hour service is reliable and pharmacists are very helpful.',
+        createdAt: now.subtract(const Duration(days: 3)),
+      ),
+      PharmacyReview(
+        id: 'rev_init_2',
+        pharmacyId: 'pharm_16',
+        userId: 'user_customer_1',
+        userName: 'John Doe',
+        rating: 4,
+        comment: 'Good stock availability and clean dispensary.',
+        createdAt: now.subtract(const Duration(days: 6)),
+      ),
+    ]);
+
+    _notifications.addAll([
+      AppNotification(
+        id: 'notif_init_1',
+        userId: 'all',
+        type: NotificationType.general,
+        title: 'Welcome to PharmaFind',
+        message: 'Search medicines across 55 pharmacies in all 11 Addis Ababa sub-cities.',
+        createdAt: now.subtract(const Duration(hours: 12)),
+      ),
+      AppNotification(
+        id: 'notif_init_2',
+        userId: 'pharmacy:pharm_1',
+        type: NotificationType.lowStockAlert,
+        title: 'Inventory Reminder',
+        message: 'Review batch expiration dates and stock counts in Manage Listings.',
+        createdAt: now.subtract(const Duration(hours: 3)),
       ),
     ]);
   }

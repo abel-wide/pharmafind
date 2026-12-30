@@ -30,6 +30,8 @@ class MedicineDetailScreen extends StatefulWidget {
 }
 
 class _MedicineDetailScreenState extends State<MedicineDetailScreen> {
+  String _sortBy = 'nearest'; // 'nearest', 'lowest_price', 'in_stock'
+
   void _toggleBookmark() {
     if (!widget.authService.canBookmarkOrReport) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -62,10 +64,42 @@ class _MedicineDetailScreenState extends State<MedicineDetailScreen> {
       widget.authService.currentUser.id,
       med.id,
     );
-    final listingsData = widget.dbService.getActiveListingsForMedicine(
+    final rawListings = widget.dbService.getActiveListingsForMedicine(
       med.id,
       areaFilter: widget.locationService.currentSelectedArea,
     );
+    final listingsData = List<Map<String, dynamic>>.from(rawListings);
+    if (_sortBy == 'lowest_price') {
+      listingsData.sort((a, b) {
+        final pa = (a['listing'] as PharmacyListing).price ?? double.infinity;
+        final pb = (b['listing'] as PharmacyListing).price ?? double.infinity;
+        return pa.compareTo(pb);
+      });
+    } else if (_sortBy == 'in_stock') {
+      listingsData.sort((a, b) {
+        final sa = (a['listing'] as PharmacyListing).status.index;
+        final sb = (b['listing'] as PharmacyListing).status.index;
+        return sa.compareTo(sb);
+      });
+    } else {
+      listingsData.sort((a, b) {
+        final pa = a['pharmacy'] as Pharmacy;
+        final pb = b['pharmacy'] as Pharmacy;
+        final da = widget.locationService.calculateDistance(pa.latitude, pa.longitude);
+        final db = widget.locationService.calculateDistance(pb.latitude, pb.longitude);
+        return da.compareTo(db);
+      });
+    }
+
+    double? bestPrice;
+    for (final item in listingsData) {
+      final l = item['listing'] as PharmacyListing;
+      if (l.price != null && l.status != AvailabilityStatus.unavailable) {
+        if (bestPrice == null || l.price! < bestPrice) {
+          bestPrice = l.price;
+        }
+      }
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -261,15 +295,17 @@ class _MedicineDetailScreenState extends State<MedicineDetailScreen> {
 
             const SizedBox(height: 12),
 
-            // Participating Pharmacies Section
+            // Participating Pharmacies & Price Comparison Section
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
-                    'Participating Pharmacies Reporting Stock',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                  const Expanded(
+                    child: Text(
+                      'Participating Pharmacies & Price Comparison',
+                      style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+                    ),
                   ),
                   Text(
                     '${listingsData.length} ${listingsData.length == 1 ? "pharmacy" : "pharmacies"}',
@@ -278,6 +314,38 @@ class _MedicineDetailScreenState extends State<MedicineDetailScreen> {
                 ],
               ),
             ),
+
+            if (listingsData.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Nearest', style: TextStyle(fontSize: 12)),
+                      selected: _sortBy == 'nearest',
+                      selectedColor: const Color(0xFFCCFBF1),
+                      onSelected: (_) => setState(() => _sortBy = 'nearest'),
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: const Text('Lowest Price', style: TextStyle(fontSize: 12)),
+                      selected: _sortBy == 'lowest_price',
+                      selectedColor: const Color(0xFFCCFBF1),
+                      onSelected: (_) => setState(() => _sortBy = 'lowest_price'),
+                    ),
+                    const SizedBox(width: 8),
+                    ChoiceChip(
+                      label: const Text('In Stock First', style: TextStyle(fontSize: 12)),
+                      selected: _sortBy == 'in_stock',
+                      selectedColor: const Color(0xFFCCFBF1),
+                      onSelected: (_) => setState(() => _sortBy = 'in_stock'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
 
             const SizedBox(height: 8),
 
@@ -377,6 +445,44 @@ class _MedicineDetailScreenState extends State<MedicineDetailScreen> {
                           // Freshness indicator or warning (FR-14 & Section 3.8.1)
                           FreshnessIndicator(lastUpdated: listing.lastUpdated),
 
+                          const SizedBox(height: 6),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 4,
+                            children: [
+                              if (bestPrice != null &&
+                                  listing.price != null &&
+                                  listing.price == bestPrice &&
+                                  listing.status != AvailabilityStatus.unavailable)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFDCFCE7),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Text(
+                                    '★ Best Price',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF166534),
+                                    ),
+                                  ),
+                                ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade100,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Text(
+                                  'Qty: ${listing.quantity}${listing.batchNumber != null ? " • Batch ${listing.batchNumber}" : ""}',
+                                  style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
+                                ),
+                              ),
+                            ],
+                          ),
+
                           if (listing.notes != null && listing.notes!.isNotEmpty) ...[
                             const SizedBox(height: 6),
                             Container(
@@ -398,58 +504,81 @@ class _MedicineDetailScreenState extends State<MedicineDetailScreen> {
 
                           const Divider(height: 20),
 
-                          // Action Buttons: Contact Pharmacy (FR-15) & Directions
-                          Row(
+                          // Action Buttons: Contact Pharmacy (FR-15), Reserve & Directions
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            alignment: WrapAlignment.spaceBetween,
                             children: [
                               if (listing.price != null)
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 12),
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      const Text(
-                                        'Estimated Price',
-                                        style: TextStyle(fontSize: 10, color: Colors.grey),
-                                      ),
-                                      Text(
-                                        'ETB ${listing.price!.toStringAsFixed(2)}',
-                                        style: const TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.bold,
-                                          color: Color(0xFF0F766E),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              const Spacer(),
-                              OutlinedButton.icon(
-                                icon: const Icon(Icons.phone, size: 14),
-                                label: const Text('Call', style: TextStyle(fontSize: 12)),
-                                onPressed: () {
-                                  _showCallDialog(context, pharmacy);
-                                },
-                              ),
-                              const SizedBox(width: 8),
-                              ElevatedButton.icon(
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFF0F766E),
-                                  foregroundColor: Colors.white,
-                                ),
-                                icon: const Icon(Icons.directions, size: 14),
-                                label: const Text('Directions', style: TextStyle(fontSize: 12)),
-                                onPressed: () {
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => PharmacyDetailScreen(
-                                        pharmacy: pharmacy,
-                                        authService: widget.authService,
-                                        dbService: widget.dbService,
-                                        locationService: widget.locationService,
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text(
+                                      'Estimated Price',
+                                      style: TextStyle(fontSize: 10, color: Colors.grey),
+                                    ),
+                                    Text(
+                                      'ETB ${listing.price!.toStringAsFixed(2)}',
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold,
+                                        color: Color(0xFF0F766E),
                                       ),
                                     ),
-                                  );
-                                },
+                                  ],
+                                ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  OutlinedButton.icon(
+                                    icon: const Icon(Icons.phone, size: 14),
+                                    label: const Text('Call', style: TextStyle(fontSize: 12)),
+                                    onPressed: () {
+                                      _showCallDialog(context, pharmacy);
+                                    },
+                                  ),
+                                  const SizedBox(width: 6),
+                                  if (listing.status != AvailabilityStatus.unavailable &&
+                                      listing.quantity > 0) ...[
+                                    OutlinedButton.icon(
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: const Color(0xFF0F766E),
+                                        side: const BorderSide(color: Color(0xFF0F766E)),
+                                      ),
+                                      icon: const Icon(Icons.bookmark_add_outlined, size: 14),
+                                      label: const Text('Reserve', style: TextStyle(fontSize: 12)),
+                                      onPressed: () => _showReserveDialog(
+                                        context,
+                                        med,
+                                        pharmacy,
+                                        listing,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 6),
+                                  ],
+                                  ElevatedButton.icon(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: const Color(0xFF0F766E),
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    icon: const Icon(Icons.directions, size: 14),
+                                    label: const Text('Directions', style: TextStyle(fontSize: 12)),
+                                    onPressed: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => PharmacyDetailScreen(
+                                            pharmacy: pharmacy,
+                                            authService: widget.authService,
+                                            dbService: widget.dbService,
+                                            locationService: widget.locationService,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                ],
                               ),
                             ],
                           ),
@@ -547,6 +676,133 @@ class _MedicineDetailScreenState extends State<MedicineDetailScreen> {
             },
           ),
         ],
+      ),
+    );
+  }
+
+  void _showReserveDialog(
+    BuildContext context,
+    MedicineProduct med,
+    Pharmacy pharmacy,
+    PharmacyListing listing,
+  ) {
+    if (!widget.authService.isAuthenticated) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please sign in to submit a medicine reservation.'),
+        ),
+      );
+      return;
+    }
+
+    int qty = 1;
+    final notesController = TextEditingController();
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Reserve Medicine'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${med.genericName} (${med.strength})',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+              Text(
+                pharmacy.name,
+                style: TextStyle(fontSize: 12.5, color: Colors.grey.shade700),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text('Quantity (Max ${listing.quantity}):'),
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: const Icon(Icons.remove_circle_outline),
+                        onPressed: qty > 1
+                            ? () => setDialogState(() => qty--)
+                            : null,
+                      ),
+                      Text(
+                        '$qty',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 16,
+                        ),
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.add_circle_outline),
+                        onPressed: qty < listing.quantity
+                            ? () => setDialogState(() => qty++)
+                            : null,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              TextField(
+                controller: notesController,
+                decoration: const InputDecoration(
+                  labelText: 'Pickup note (optional)',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Note: A reservation is not a medical prescription or authorization to dispense prescription-only medicines.',
+                style: TextStyle(fontSize: 11, color: Colors.grey),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0F766E),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                final res = widget.dbService.submitReservation(
+                  listingId: listing.id,
+                  quantity: qty,
+                  customer: widget.authService.currentUser,
+                  notes: notesController.text.trim().isEmpty
+                      ? null
+                      : notesController.text.trim(),
+                );
+                Navigator.pop(ctx);
+                if (res != null) {
+                  setState(() {});
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Reservation submitted for $qty x ${med.genericName} at ${pharmacy.name}.',
+                      ),
+                      backgroundColor: const Color(0xFF0F766E),
+                    ),
+                  );
+                } else {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: const Text('Insufficient stock for this reservation.'),
+                      backgroundColor: Colors.red.shade700,
+                    ),
+                  );
+                }
+              },
+              child: const Text('Confirm Reservation'),
+            ),
+          ],
+        ),
       ),
     );
   }

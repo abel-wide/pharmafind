@@ -153,6 +153,8 @@ class _ManageListingsScreenState extends State<ManageListingsScreen> {
     AvailabilityStatus selectedStatus = AvailabilityStatus.available;
     final notesController = TextEditingController();
     final priceController = TextEditingController();
+    final qtyController = TextEditingController(text: '20');
+    final batchController = TextEditingController(text: 'BN-2026');
 
     showDialog(
       context: context,
@@ -215,6 +217,33 @@ class _ManageListingsScreenState extends State<ManageListingsScreen> {
                       ),
                     ),
                     const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: qtyController,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              labelText: 'Quantity',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: TextField(
+                            controller: batchController,
+                            decoration: const InputDecoration(
+                              labelText: 'Batch No.',
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
                     TextField(
                       controller: notesController,
                       decoration: const InputDecoration(
@@ -235,6 +264,7 @@ class _ManageListingsScreenState extends State<ManageListingsScreen> {
                   ),
                   onPressed: () {
                     final double? parsedPrice = double.tryParse(priceController.text);
+                    final int parsedQty = int.tryParse(qtyController.text) ?? 20;
                     final success = widget.dbService.createPharmacyListing(
                       pharmacyId: widget.pharmacy.id,
                       medicineId: selectedMed.id,
@@ -242,6 +272,9 @@ class _ManageListingsScreenState extends State<ManageListingsScreen> {
                       creatingUser: widget.authService.currentUser,
                       notes: notesController.text.trim().isEmpty ? null : notesController.text.trim(),
                       price: parsedPrice,
+                      quantity: parsedQty,
+                      batchNumber: batchController.text.trim().isEmpty ? null : batchController.text.trim(),
+                      expiryDate: DateTime.now().add(const Duration(days: 365)),
                     );
 
                     Navigator.pop(ctx);

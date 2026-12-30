@@ -43,6 +43,9 @@ class PharmacyListing {
   final String updatedByUserId;
   final double? price; // Optional indicative price
   final String? notes; // e.g. "Pack of 30 tablets", "Requires valid prescription"
+  final int quantity;
+  final String? batchNumber;
+  final DateTime? expiryDate;
 
   PharmacyListing({
     required this.id,
@@ -53,7 +56,25 @@ class PharmacyListing {
     required this.updatedByUserId,
     this.price,
     this.notes,
+    this.quantity = 20,
+    this.batchNumber,
+    this.expiryDate,
   });
+
+  bool get isLowStock =>
+      status == AvailabilityStatus.limited ||
+      (status != AvailabilityStatus.unavailable && quantity <= 5);
+
+  bool get isExpiringSoon {
+    if (expiryDate == null) return false;
+    final daysLeft = expiryDate!.difference(DateTime.now()).inDays;
+    return daysLeft <= 30;
+  }
+
+  bool get isExpired {
+    if (expiryDate == null) return false;
+    return expiryDate!.isBefore(DateTime.now());
+  }
 
   /// Business Rule: Freshness period check (48 hours threshold)
   bool isFresh({Duration freshnessThreshold = const Duration(hours: 48)}) {
@@ -72,6 +93,9 @@ class PharmacyListing {
     String? updatedByUserId,
     double? price,
     String? notes,
+    int? quantity,
+    String? batchNumber,
+    DateTime? expiryDate,
   }) {
     return PharmacyListing(
       id: id ?? this.id,
@@ -82,6 +106,9 @@ class PharmacyListing {
       updatedByUserId: updatedByUserId ?? this.updatedByUserId,
       price: price ?? this.price,
       notes: notes ?? this.notes,
+      quantity: quantity ?? this.quantity,
+      batchNumber: batchNumber ?? this.batchNumber,
+      expiryDate: expiryDate ?? this.expiryDate,
     );
   }
 }
