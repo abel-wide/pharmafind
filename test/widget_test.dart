@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pharmafind/main.dart';
+import 'package:pharmafind/screens/auth/login_screen.dart';
+import 'package:pharmafind/screens/auth/register_screen.dart';
+import 'package:pharmafind/services/auth_service.dart';
 import 'package:pharmafind/services/language_service.dart';
 
 void main() {
@@ -80,5 +83,40 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationBar), findsOneWidget);
+  });
+
+  testWidgets('Password hide and show icon toggles obscureText on auth screens',
+      (WidgetTester tester) async {
+    LanguageService().setLanguage(AppLanguage.english);
+    final authService = AuthService();
+
+    // RegisterScreen has Password and Confirm Password toggles
+    await tester.pumpWidget(
+      MaterialApp(home: RegisterScreen(authService: authService)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.visibility_off_outlined), findsNWidgets(2));
+    expect(find.byIcon(Icons.visibility_outlined), findsNothing);
+
+    await tester.tap(find.byIcon(Icons.visibility_off_outlined).first);
+    await tester.pump();
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+    expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+
+    await tester.tap(find.byIcon(Icons.visibility_off_outlined).first);
+    await tester.pump();
+    expect(find.byIcon(Icons.visibility_outlined), findsNWidgets(2));
+
+    // LoginScreen has Password toggle
+    await tester.pumpWidget(
+      MaterialApp(home: LoginScreen(authService: authService)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
+    await tester.tap(find.byIcon(Icons.visibility_off_outlined));
+    await tester.pump();
+    expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
   });
 }

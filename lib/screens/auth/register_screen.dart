@@ -21,6 +21,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _otpController = TextEditingController();
 
   bool _awaitingEmailVerification = false;
+  bool _obscurePassword = true;
+  bool _obscureConfirmPassword = true;
   String? _demoSentCode;
 
   @override
@@ -170,11 +172,23 @@ class _RegisterScreenState extends State<RegisterScreen> {
               TextFormField(
                 controller: _passwordController,
                 enabled: !_awaitingEmailVerification,
-                obscureText: true,
+                obscureText: _obscurePassword,
                 decoration: InputDecoration(
                   labelText: lang.t('password_label'),
                   border: const OutlineInputBorder(),
                   prefixIcon: const Icon(Icons.lock_outline),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
+                    tooltip: _obscurePassword
+                        ? (isAm ? 'የይለፍ ቃል አሳይ' : 'Show password')
+                        : (isAm ? 'የይለፍ ቃል ደብቅ' : 'Hide password'),
+                    onPressed: () =>
+                        setState(() => _obscurePassword = !_obscurePassword),
+                  ),
                 ),
                 validator: (value) {
                   if (value == null || value.length < 6) {
@@ -190,11 +204,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
               TextFormField(
                 controller: _confirmPasswordController,
                 enabled: !_awaitingEmailVerification,
-                obscureText: true,
+                obscureText: _obscureConfirmPassword,
                 decoration: InputDecoration(
                   labelText: isAm ? 'የይለፍ ቃል ያረጋግጡ' : 'Confirm Password',
                   border: const OutlineInputBorder(),
                   prefixIcon: const Icon(Icons.lock_reset_outlined),
+                  suffixIcon: IconButton(
+                    icon: Icon(
+                      _obscureConfirmPassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                    ),
+                    tooltip: _obscureConfirmPassword
+                        ? (isAm ? 'የይለፍ ቃል አሳይ' : 'Show password')
+                        : (isAm ? 'የይለፍ ቃል ደብቅ' : 'Hide password'),
+                    onPressed: () => setState(
+                      () =>
+                          _obscureConfirmPassword = !_obscureConfirmPassword,
+                    ),
+                  ),
                 ),
                 validator: (value) {
                   if (value != _passwordController.text) {

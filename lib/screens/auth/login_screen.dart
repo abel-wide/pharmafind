@@ -16,6 +16,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  bool _obscurePassword = true;
 
   void _loginWithForm() {
     final email = _emailController.text.trim();
@@ -90,11 +91,23 @@ class _LoginScreenState extends State<LoginScreen> {
             const SizedBox(height: 12),
             TextField(
               controller: _passwordController,
-              obscureText: true,
-              decoration: const InputDecoration(
-                labelText: 'Password',
-                border: OutlineInputBorder(),
-                prefixIcon: Icon(Icons.key_outlined),
+              obscureText: _obscurePassword,
+              decoration: InputDecoration(
+                labelText: lang.t('password_label'),
+                border: const OutlineInputBorder(),
+                prefixIcon: const Icon(Icons.key_outlined),
+                suffixIcon: IconButton(
+                  icon: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                  ),
+                  tooltip: _obscurePassword
+                      ? (lang.isAmharic ? 'የይለፍ ቃል አሳይ' : 'Show password')
+                      : (lang.isAmharic ? 'የይለፍ ቃል ደብቅ' : 'Hide password'),
+                  onPressed: () =>
+                      setState(() => _obscurePassword = !_obscurePassword),
+                ),
               ),
             ),
             const SizedBox(height: 16),
