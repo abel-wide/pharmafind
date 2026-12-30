@@ -3,6 +3,7 @@ import '../../services/auth_service.dart';
 import '../../services/database_service.dart';
 import '../../services/language_service.dart';
 import '../../services/location_service.dart';
+import '../../widgets/custom_dropdown.dart';
 
 class PharmacyRegistrationScreen extends StatefulWidget {
   final AuthService authService;
@@ -192,33 +193,33 @@ class _PharmacyRegistrationScreenState extends State<PharmacyRegistrationScreen>
               const Text('Location & Operating Hours', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
               const SizedBox(height: 12),
 
-              DropdownButtonFormField<String>(
+              CustomDropdown<String>(
                 value: _selectedArea,
-                decoration: const InputDecoration(
-                  labelText: 'Region / District Area *',
-                  border: OutlineInputBorder(),
-                  prefixIcon: Icon(Icons.location_city),
-                ),
-                items: widget.locationService.availableAreas
+                labelText: LanguageService().isAmharic
+                    ? 'ክፍለ ከተማ / አካባቢ *'
+                    : 'Sub-City / District Area *',
+                leadingIcon: Icons.location_city_rounded,
+                headerTitle: LanguageService().t('select_area'),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                borderRadius: 8,
+                borderColor: Colors.grey.shade500,
+                options: widget.locationService.availableAreas
                     .where((a) => a != 'All Areas')
                     .map(
-                      (area) => DropdownMenuItem(
+                      (area) => CustomDropdownOption<String>(
                         value: area,
-                        child: Text(
-                          widget.locationService.localizedArea(
-                            area,
-                            isAmharic: LanguageService().isAmharic,
-                          ),
+                        label: widget.locationService.localizedArea(
+                          area,
+                          isAmharic: LanguageService().isAmharic,
                         ),
+                        icon: Icons.location_on_outlined,
                       ),
                     )
                     .toList(),
                 onChanged: (val) {
-                  if (val != null) {
-                    setState(() {
-                      _selectedArea = val;
-                    });
-                  }
+                  setState(() {
+                    _selectedArea = val;
+                  });
                 },
               ),
 

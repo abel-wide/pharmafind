@@ -4,6 +4,7 @@ import '../../services/database_service.dart';
 import '../../services/location_service.dart';
 import '../../services/language_service.dart';
 import '../../models/listing_model.dart';
+import '../../widgets/custom_dropdown.dart';
 import '../../widgets/disclaimer_banner.dart';
 import 'medicine_detail_screen.dart';
 
@@ -128,68 +129,53 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
               children: [
                 // Manual Area Filter (FR-16)
                 Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey.shade300),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        value: _selectedArea,
-                        isExpanded: true,
-                        icon: const Icon(Icons.location_on, size: 16, color: Color(0xFF0F766E)),
-                        style: const TextStyle(fontSize: 12, color: Colors.black87),
-                        items: widget.locationService.availableAreas.map((area) {
-                          return DropdownMenuItem(
-                            value: area,
-                            child: Text(
-                              widget.locationService.localizedArea(
-                                area,
-                                isAmharic: LanguageService().isAmharic,
-                              ),
-                            ),
-                          );
-                        }).toList(),
-                        onChanged: (area) {
-                          if (area != null) {
-                            setState(() {
-                              _selectedArea = area;
-                              widget.locationService.setSelectedArea(area);
-                            });
-                          }
-                        },
-                      ),
-                    ),
+                  child: CustomDropdown<String>(
+                    value: _selectedArea,
+                    leadingIcon: Icons.location_on_outlined,
+                    headerTitle: LanguageService().t('select_area'),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    options: widget.locationService.availableAreas.map((area) {
+                      return CustomDropdownOption<String>(
+                        value: area,
+                        label: widget.locationService.localizedArea(
+                          area,
+                          isAmharic: LanguageService().isAmharic,
+                        ),
+                        icon: area == 'All Areas'
+                            ? Icons.public_rounded
+                            : Icons.location_on_outlined,
+                      );
+                    }).toList(),
+                    onChanged: (area) {
+                      setState(() {
+                        _selectedArea = area;
+                        widget.locationService.setSelectedArea(area);
+                      });
+                    },
                   ),
                 ),
                 const SizedBox(width: 8),
                 // Dosage Form Filter (FR-13)
                 Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey.shade300),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        value: _selectedDosageForm,
-                        isExpanded: true,
-                        icon: const Icon(Icons.filter_list, size: 16, color: Color(0xFF0F766E)),
-                        style: const TextStyle(fontSize: 12, color: Colors.black87),
-                        items: _dosageForms.map((form) {
-                          return DropdownMenuItem(value: form, child: Text(form));
-                        }).toList(),
-                        onChanged: (form) {
-                          if (form != null) {
-                            setState(() {
-                              _selectedDosageForm = form;
-                            });
-                          }
-                        },
-                      ),
-                    ),
+                  child: CustomDropdown<String>(
+                    value: _selectedDosageForm,
+                    leadingIcon: Icons.medication_outlined,
+                    headerTitle: LanguageService().isAmharic
+                        ? 'የመድኃኒት ዓይነት'
+                        : 'Dosage Form',
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    options: _dosageForms.map((form) {
+                      return CustomDropdownOption<String>(
+                        value: form,
+                        label: form,
+                        icon: Icons.filter_list_rounded,
+                      );
+                    }).toList(),
+                    onChanged: (form) {
+                      setState(() {
+                        _selectedDosageForm = form;
+                      });
+                    },
                   ),
                 ),
               ],

@@ -6,6 +6,7 @@ import '../services/location_service.dart';
 import '../services/language_service.dart';
 import '../models/user_model.dart';
 import '../models/listing_model.dart';
+import '../widgets/custom_dropdown.dart';
 import '../widgets/disclaimer_banner.dart';
 import 'search/medicine_search_screen.dart';
 import 'search/medicine_detail_screen.dart';
@@ -94,68 +95,48 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         actions: [
-          // Manual Area Selector (FR-16)
-          PopupMenuButton<String>(
-            tooltip: lang.t('select_area'),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.location_on, size: 18, color: Color(0xFF0F766E)),
-                  const SizedBox(width: 4),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 72),
-                    child: Text(
-                      widget.locationService
-                          .localizedArea(
-                            widget.locationService.currentSelectedArea,
-                            isAmharic: lang.isAmharic,
-                          )
-                          .split(' ')
-                          .first,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+          // Manual Area Selector (FR-16) using CustomDropdown
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 150),
+              child: CustomDropdown<String>(
+                value: widget.locationService.currentSelectedArea,
+                expand: false,
+                leadingIcon: Icons.location_on,
+                headerTitle: lang.t('select_area'),
+                headerSubtitle: lang.isAmharic
+                    ? 'የአዲስ አበባ ክፍለ ከተማ ይምረጡ'
+                    : 'Choose Addis Ababa Sub-City',
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                borderRadius: 10,
+                backgroundColor: const Color(0xFFF0FDFA),
+                borderColor: const Color(0xFF99F6E4),
+                options: widget.locationService.availableAreas.map((area) {
+                  return CustomDropdownOption<String>(
+                    value: area,
+                    label: widget.locationService
+                        .localizedArea(area, isAmharic: lang.isAmharic),
+                    icon: area == 'All Areas'
+                        ? Icons.public_rounded
+                        : Icons.location_on_outlined,
+                  );
+                }).toList(),
+                onChanged: (area) {
+                  setState(() {
+                    widget.locationService.setSelectedArea(area);
+                  });
+                  final label = widget.locationService
+                      .localizedArea(area, isAmharic: lang.isAmharic);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('${lang.t('area_filtered_to')} $label'),
+                      duration: const Duration(seconds: 1),
                     ),
-                  ),
-                  const Icon(Icons.arrow_drop_down, size: 16),
-                ],
+                  );
+                },
               ),
             ),
-            onSelected: (area) {
-              setState(() {
-                widget.locationService.setSelectedArea(area);
-              });
-              final label = widget.locationService
-                  .localizedArea(area, isAmharic: lang.isAmharic);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text('${lang.t('area_filtered_to')} $label'),
-                  duration: const Duration(seconds: 1),
-                ),
-              );
-            },
-            itemBuilder: (context) {
-              return widget.locationService.availableAreas.map((area) {
-                final isSelected = area == widget.locationService.currentSelectedArea;
-                final label = widget.locationService
-                    .localizedArea(area, isAmharic: lang.isAmharic);
-                return PopupMenuItem(
-                  value: area,
-                  child: Row(
-                    children: [
-                      Icon(
-                        isSelected ? Icons.check_circle : Icons.circle_outlined,
-                        size: 16,
-                        color: isSelected ? const Color(0xFF0F766E) : Colors.grey,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(label, style: TextStyle(fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
-                    ],
-                  ),
-                );
-              }).toList();
-            },
           ),
           // Saved Items shortcut for registered customers
           if (widget.authService.canBookmarkOrReport)

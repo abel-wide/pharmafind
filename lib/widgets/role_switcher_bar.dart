@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../services/language_service.dart';
+import 'custom_dropdown.dart';
 import 'language_selector_button.dart';
 
 class RoleSwitcherBar extends StatelessWidget {
@@ -49,46 +50,36 @@ class RoleSwitcherBar extends StatelessWidget {
             const SizedBox(width: 6),
           ],
           Expanded(
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<UserRole>(
-                value: currentRole,
-                isDense: true,
-                isExpanded: true,
-                dropdownColor: const Color(0xFF1E293B),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  fontSize: 12,
-                ),
-                icon: const Icon(Icons.arrow_drop_down, color: Colors.amberAccent),
-                items: UserRole.values.map((role) {
-                  return DropdownMenuItem<UserRole>(
-                    value: role,
-                    child: Text(
-                      _roleLabel(role, lang),
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: role == currentRole ? Colors.amberAccent : Colors.white,
-                      ),
+            child: CustomDropdown<UserRole>(
+              value: currentRole,
+              accentColor: Colors.amber,
+              backgroundColor: const Color(0xFF1E293B),
+              borderColor: const Color(0xFF334155),
+              textColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              borderRadius: 8,
+              headerTitle: lang.t('actor_role'),
+              options: UserRole.values.map((role) {
+                return CustomDropdownOption<UserRole>(
+                  value: role,
+                  label: _roleLabel(role, lang),
+                  icon: Icons.person_outline_rounded,
+                  accentColor: const Color(0xFF0F766E),
+                );
+              }).toList(),
+              onChanged: (newRole) {
+                authService.switchDemoRole(newRole);
+                ScaffoldMessenger.of(context).clearSnackBars();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      '${_roleLabel(newRole, lang)} (${authService.currentUser.displayName})',
                     ),
-                  );
-                }).toList(),
-                onChanged: (UserRole? newRole) {
-                  if (newRole != null) {
-                    authService.switchDemoRole(newRole);
-                    ScaffoldMessenger.of(context).clearSnackBars();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          '${_roleLabel(newRole, lang)} (${authService.currentUser.displayName})',
-                        ),
-                        duration: const Duration(seconds: 2),
-                        backgroundColor: const Color(0xFF0F766E),
-                      ),
-                    );
-                  }
-                },
-              ),
+                    duration: const Duration(seconds: 2),
+                    backgroundColor: const Color(0xFF0F766E),
+                  ),
+                );
+              },
             ),
           ),
           const SizedBox(width: 6),

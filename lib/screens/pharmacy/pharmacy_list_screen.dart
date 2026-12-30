@@ -6,6 +6,7 @@ import '../../services/auth_service.dart';
 import '../../services/database_service.dart';
 import '../../services/location_service.dart';
 import '../../services/language_service.dart';
+import '../../widgets/custom_dropdown.dart';
 import 'pharmacy_detail_screen.dart';
 
 class PharmacyListScreen extends StatefulWidget {
@@ -93,31 +94,32 @@ class _PharmacyListScreenState extends State<PharmacyListScreen> {
                 Text('${lang.t('select_area')}: ', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _selectedArea,
-                      isExpanded: true,
-                      style: const TextStyle(fontSize: 13, color: Colors.black87),
-                      items: widget.locationService.availableAreas.map((area) {
-                        return DropdownMenuItem(
-                          value: area,
-                          child: Text(
-                            widget.locationService.localizedArea(
-                              area,
-                              isAmharic: LanguageService().isAmharic,
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                      onChanged: (area) {
-                        if (area != null) {
-                          setState(() {
-                            _selectedArea = area;
-                            widget.locationService.setSelectedArea(area);
-                          });
-                        }
-                      },
-                    ),
+                  child: CustomDropdown<String>(
+                    value: _selectedArea,
+                    leadingIcon: Icons.location_city_rounded,
+                    headerTitle: LanguageService().t('select_area'),
+                    headerSubtitle: LanguageService().isAmharic
+                        ? 'የአዲስ አበባ ክፍለ ከተማ ይምረጡ'
+                        : 'Addis Ababa Sub-City',
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                    options: widget.locationService.availableAreas.map((area) {
+                      return CustomDropdownOption<String>(
+                        value: area,
+                        label: widget.locationService.localizedArea(
+                          area,
+                          isAmharic: LanguageService().isAmharic,
+                        ),
+                        icon: area == 'All Areas'
+                            ? Icons.public_rounded
+                            : Icons.location_on_outlined,
+                      );
+                    }).toList(),
+                    onChanged: (area) {
+                      setState(() {
+                        _selectedArea = area;
+                        widget.locationService.setSelectedArea(area);
+                      });
+                    },
                   ),
                 ),
               ],
