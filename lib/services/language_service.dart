@@ -96,6 +96,7 @@ class LanguageService extends ChangeNotifier {
     'role_customer': {'en': 'Registered Customer', 'am': 'የተመዘገበ ደንበኛ'},
     'role_rep': {'en': 'Pharmacy Representative', 'am': 'የፋርማሲ ተወካይ'},
     'role_admin': {'en': 'System Administrator', 'am': 'የስርዓት አስተዳዳሪ'},
+    'role_super_admin': {'en': 'Super Administrator', 'am': 'ዋና የስርዓት አስተዳዳሪ'},
     'role_reviewer': {'en': 'Content Reviewer', 'am': 'የይዘት ገምጋሚ'},
 
     // Splash & Welcome / About Screen

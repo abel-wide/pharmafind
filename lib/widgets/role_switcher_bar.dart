@@ -20,6 +20,8 @@ class RoleSwitcherBar extends StatelessWidget {
         return lang.t('role_rep');
       case UserRole.admin:
         return lang.t('role_admin');
+      case UserRole.superAdmin:
+        return lang.t('role_super_admin');
       case UserRole.contentReviewer:
         return lang.t('role_reviewer');
     }

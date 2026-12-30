@@ -16,6 +16,7 @@
   "role_customer": "የተመዘገበ ደንበኛ",
   "role_rep": "የፋርማሲ ተወካይ",
   "role_admin": "የስርዓት አስተዳዳሪ",
+  "role_super_admin": "ዋና የስርዓት አስተዳዳሪ",
   "role_reviewer": "የይዘት ገምጋሚ",
   "splash_tagline": "የፋርማሲ መገኛ እና የመድኃኒት ክምችት",
   "skip": "ዝለል",

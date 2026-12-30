@@ -219,5 +219,17 @@ void main() {
       );
       expect(db.getAverageRatingForPharmacy('pharm_2'), equals(5.0));
     });
+
+    test('Test 11 [Super Admin RBAC]: Super Admin inherits admin permissions and exclusive flag', () {
+      auth.switchDemoRole(UserRole.superAdmin);
+      expect(auth.currentUser.role, equals(UserRole.superAdmin));
+      expect(auth.currentUser.isSuperAdmin, isTrue);
+      expect(auth.currentUser.isAdmin, isTrue);
+      expect(auth.canAdministerPlatform, isTrue);
+
+      auth.switchDemoRole(UserRole.admin);
+      expect(auth.currentUser.isSuperAdmin, isFalse);
+      expect(auth.currentUser.isAdmin, isTrue);
+    });
   });
 }

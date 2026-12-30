@@ -3,6 +3,7 @@ enum UserRole {
   customer,
   pharmacyRep,
   admin,
+  superAdmin,
   contentReviewer,
 }
 
@@ -17,6 +18,8 @@ extension UserRoleExtension on UserRole {
         return 'Pharmacy Representative';
       case UserRole.admin:
         return 'System Administrator';
+      case UserRole.superAdmin:
+        return 'Super Administrator';
       case UserRole.contentReviewer:
         return 'Content Reviewer';
     }
@@ -32,6 +35,8 @@ extension UserRoleExtension on UserRole {
         return 'Pharmacy Rep';
       case UserRole.admin:
         return 'Admin';
+      case UserRole.superAdmin:
+        return 'Super Admin';
       case UserRole.contentReviewer:
         return 'Reviewer';
     }
@@ -58,7 +63,8 @@ class User {
   bool get isVisitor => role == UserRole.visitor;
   bool get isCustomer => role == UserRole.customer;
   bool get isPharmacyRep => role == UserRole.pharmacyRep;
-  bool get isAdmin => role == UserRole.admin;
+  bool get isSuperAdmin => role == UserRole.superAdmin;
+  bool get isAdmin => role == UserRole.admin || role == UserRole.superAdmin;
   bool get isContentReviewer => role == UserRole.contentReviewer;
 
   User copyWith({

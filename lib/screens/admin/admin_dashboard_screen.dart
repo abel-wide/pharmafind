@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
 import '../../services/database_service.dart';
 import '../../services/language_service.dart';
+import '../../services/location_service.dart';
 import '../../models/pharmacy_model.dart';
 import '../../models/report_model.dart';
+import '../../models/user_model.dart';
 import 'package:intl/intl.dart';
 
 class AdminDashboardScreen extends StatefulWidget {
@@ -20,20 +22,9 @@ class AdminDashboardScreen extends StatefulWidget {
   State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
 }
 
-class _AdminDashboardScreenState extends State<AdminDashboardScreen> with SingleTickerProviderStateMixin {
-  late TabController _tabController;
-
-  @override
-  void initState() {
-    super.initState();
-    _tabController = TabController(length: 3, vsync: this);
-  }
-
-  @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
+class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  bool _requireEmailOtp = true;
+  int _freshnessHours = 48;
 
   void _showReviewDialog(Pharmacy pharmacy) {
     PharmacyStatus selectedStatus = pharmacy.status;
@@ -198,31 +189,65 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
   @override
   Widget build(BuildContext context) {
     final lang = LanguageService();
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(lang.t('admin_dashboard_title'), style: const TextStyle(fontWeight: FontWeight.bold)),
-        bottom: TabBar(
-          controller: _tabController,
-          indicatorColor: const Color(0xFF0F766E),
-          labelColor: const Color(0xFF0F766E),
-          unselectedLabelColor: Colors.grey,
-          tabs: [
-            Tab(icon: const Icon(Icons.store), text: lang.t('nav_pharmacies')),
-            Tab(icon: const Icon(Icons.flag), text: lang.t('customer_reports')),
-            Tab(icon: const Icon(Icons.history), text: lang.t('activity_logs')),
+    final isSuperAdmin = widget.authService.currentUser.isSuperAdmin;
+
+    return DefaultTabController(
+      key: ValueKey(isSuperAdmin),
+      length: isSuperAdmin ? 4 : 3,
+      child: Scaffold(
+        appBar: AppBar(
+          title: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  isSuperAdmin ? lang.t('role_super_admin') : lang.t('admin_dashboard_title'),
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+              if (isSuperAdmin)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFEE2E2),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text(
+                    'SUPER',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF991B1B),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          bottom: TabBar(
+            isScrollable: isSuperAdmin,
+            indicatorColor: const Color(0xFF0F766E),
+            labelColor: const Color(0xFF0F766E),
+            unselectedLabelColor: Colors.grey,
+            tabs: [
+              Tab(icon: const Icon(Icons.store), text: lang.t('nav_pharmacies')),
+              Tab(icon: const Icon(Icons.flag), text: lang.t('customer_reports')),
+              Tab(icon: const Icon(Icons.history), text: lang.t('activity_logs')),
+              if (isSuperAdmin)
+                const Tab(icon: Icon(Icons.security), text: 'Platform Control'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            // Tab 1: Pharmacies Management & Approvals
+            _buildPharmaciesTab(),
+            // Tab 2: Information Reports Moderation Queue
+            _buildReportsTab(),
+            // Tab 3: System Audit Activity Logs
+            _buildAuditLogsTab(),
+            if (isSuperAdmin) _buildSuperAdminControlTab(),
           ],
         ),
-      ),
-      body: TabBarView(
-        controller: _tabController,
-        children: [
-          // Tab 1: Pharmacies Management & Approvals
-          _buildPharmaciesTab(),
-          // Tab 2: Information Reports Moderation Queue
-          _buildReportsTab(),
-          // Tab 3: System Audit Activity Logs
-          _buildAuditLogsTab(),
-        ],
       ),
     );
   }
@@ -478,6 +503,96 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> with Single
           ),
         );
       },
+    );
+  }
+
+  Widget _buildSuperAdminControlTab() {
+    final location = LocationService();
+    final subCities = location.availableAreas.where((a) => a != 'All Areas').toList();
+    final demoAccounts = [
+      AuthService.superAdminUser,
+      AuthService.adminUser,
+      AuthService.pharmacyRepUser,
+      AuthService.reviewerUser,
+      AuthService.customerUser,
+    ];
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text(
+          'Super Admin Platform Controls',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          child: Column(
+            children: [
+              SwitchListTile(
+                title: const Text('Require Email OTP Verification', style: TextStyle(fontSize: 14)),
+                subtitle: const Text('Enforce 6-digit SMTP verification during registration'),
+                value: _requireEmailOtp,
+                activeColor: const Color(0xFF0F766E),
+                onChanged: (val) => setState(() => _requireEmailOtp = val),
+              ),
+              const Divider(height: 1),
+              ListTile(
+                title: const Text('Listing Freshness Threshold', style: TextStyle(fontSize: 14)),
+                subtitle: Text('Show warning on listings older than $_freshnessHours hours'),
+                trailing: DropdownButton<int>(
+                  value: _freshnessHours,
+                  items: const [
+                    DropdownMenuItem(value: 24, child: Text('24h')),
+                    DropdownMenuItem(value: 48, child: Text('48h')),
+                    DropdownMenuItem(value: 72, child: Text('72h')),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setState(() => _freshnessHours = v);
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Managed Roles & Accounts (${demoAccounts.length})',
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        ...demoAccounts.map(
+          (u) => Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              dense: true,
+              leading: const CircleAvatar(
+                backgroundColor: Color(0xFFCCFBF1),
+                child: Icon(Icons.person_outline, color: Color(0xFF0F766E), size: 18),
+              ),
+              title: Text(u.displayName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+              subtitle: Text('${u.email} • ${u.role.displayName}', style: const TextStyle(fontSize: 11.5)),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'Configured Addis Ababa Sub-Cities (${subCities.length})',
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          children: subCities
+              .map(
+                (city) => Chip(
+                  label: Text(city, style: const TextStyle(fontSize: 12)),
+                  backgroundColor: const Color(0xFFF0FDFA),
+                ),
+              )
+              .toList(),
+        ),
+      ],
     );
   }
 }

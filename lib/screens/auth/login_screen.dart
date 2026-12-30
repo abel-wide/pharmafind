@@ -201,6 +201,12 @@ class _LoginScreenState extends State<LoginScreen> {
               color: const Color(0xFFB91C1C),
             ),
             _buildQuickRoleTile(
+              role: UserRole.superAdmin,
+              name: 'Super Administrator (Abel)',
+              desc: 'Full platform control: pharmacies, users, sub-cities, categories & system settings',
+              color: const Color(0xFF991B1B),
+            ),
+            _buildQuickRoleTile(
               role: UserRole.contentReviewer,
               name: 'Content Reviewer (Pharm. Marcus)',
               desc: 'Authorize educational descriptions before publication (FR-20)',

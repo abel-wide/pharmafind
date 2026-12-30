@@ -16,6 +16,7 @@
   "role_customer": "Registered Customer",
   "role_rep": "Pharmacy Representative",
   "role_admin": "System Administrator",
+  "role_super_admin": "Super Administrator",
   "role_reviewer": "Content Reviewer",
   "splash_tagline": "Pharmacy Locator & Medicine Availability",
   "skip": "Skip",

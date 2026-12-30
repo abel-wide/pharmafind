@@ -49,6 +49,14 @@ class AuthService extends ChangeNotifier {
     createdAt: DateTime.now().subtract(const Duration(days: 120)),
   );
 
+  static final User superAdminUser = User(
+    id: 'user_super_admin_1',
+    displayName: 'Super Admin Abel',
+    email: 'superadmin@pharmafind.app',
+    role: UserRole.superAdmin,
+    createdAt: DateTime.now().subtract(const Duration(days: 180)),
+  );
+
   static final User reviewerUser = User(
     id: 'user_reviewer_1',
     displayName: 'Pharm. Marcus Chen (Reviewer)',
@@ -77,6 +85,9 @@ class AuthService extends ChangeNotifier {
       case UserRole.admin:
         _currentUser = adminUser;
         break;
+      case UserRole.superAdmin:
+        _currentUser = superAdminUser;
+        break;
       case UserRole.contentReviewer:
         _currentUser = reviewerUser;
         break;
@@ -91,7 +102,9 @@ class AuthService extends ChangeNotifier {
 
   bool loginWithEmail(String email, String password) {
     final lower = email.trim().toLowerCase();
-    if (lower.contains('admin')) {
+    if (lower.contains('superadmin') || lower.contains('super')) {
+      _currentUser = superAdminUser;
+    } else if (lower.contains('admin')) {
       _currentUser = adminUser;
     } else if (lower.contains('rep') || lower.contains('pharmacy')) {
       _currentUser = pharmacyRepUser;
