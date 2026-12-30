@@ -230,6 +230,38 @@ void main() {
       auth.switchDemoRole(UserRole.admin);
       expect(auth.currentUser.isSuperAdmin, isFalse);
       expect(auth.currentUser.isAdmin, isTrue);
+
+      // Super Admin platform management capabilities
+      final superAdmin = AuthService.superAdminUser;
+      expect(db.addCategory(name: 'Vaccines', actingUser: superAdmin), isTrue);
+      expect(db.categories.contains('Vaccines'), isTrue);
+      expect(db.removeCategory(name: 'Vaccines', actingUser: superAdmin), isTrue);
+
+      expect(location.addArea('Kality Industrial'), isTrue);
+      expect(location.availableAreas.contains('Kality Industrial'), isTrue);
+      expect(location.removeArea('Kality Industrial'), isTrue);
+
+      final addedMed = db.addCatalogMedicine(
+        actingUser: superAdmin,
+        genericName: 'Zinc Sulfate',
+        brandName: 'ZinCare',
+        strength: '20 mg',
+        dosageForm: 'Tablet',
+        manufacturer: 'EPHARM',
+        category: 'Vitamins & Supplements',
+      );
+      expect(addedMed, isNotNull);
+
+      db.updateSystemSettings(
+        actingUser: superAdmin,
+        requireEmailOtp: false,
+        freshnessThresholdHours: 24,
+      );
+      expect(db.requireEmailOtp, isFalse);
+      expect(db.freshnessThresholdHours, equals(24));
+
+      final priceSummary = db.getPriceMonitoringSummary();
+      expect(priceSummary['pricedCount'], greaterThan(0));
     });
   });
 }

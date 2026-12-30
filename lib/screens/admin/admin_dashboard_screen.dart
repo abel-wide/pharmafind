@@ -4,6 +4,7 @@ import '../../services/database_service.dart';
 import '../../services/language_service.dart';
 import '../../services/location_service.dart';
 import '../../models/pharmacy_model.dart';
+import '../../models/listing_model.dart';
 import '../../models/report_model.dart';
 import '../../models/user_model.dart';
 import 'package:intl/intl.dart';
@@ -23,8 +24,15 @@ class AdminDashboardScreen extends StatefulWidget {
 }
 
 class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
-  bool _requireEmailOtp = true;
-  int _freshnessHours = 48;
+  final TextEditingController _categoryController = TextEditingController();
+  final TextEditingController _subCityController = TextEditingController();
+
+  @override
+  void dispose() {
+    _categoryController.dispose();
+    _subCityController.dispose();
+    super.dispose();
+  }
 
   void _showReviewDialog(Pharmacy pharmacy) {
     PharmacyStatus selectedStatus = pharmacy.status;
@@ -509,19 +517,50 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget _buildSuperAdminControlTab() {
     final location = LocationService();
     final subCities = location.availableAreas.where((a) => a != 'All Areas').toList();
-    final demoAccounts = [
-      AuthService.superAdminUser,
-      AuthService.adminUser,
-      AuthService.pharmacyRepUser,
-      AuthService.reviewerUser,
-      AuthService.customerUser,
-    ];
+    final users = widget.authService.managedUsers;
+    final actingUser = widget.authService.currentUser;
+    final db = widget.dbService;
+    final priceStats = db.getPriceMonitoringSummary();
+    final categories = db.categories;
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         const Text(
-          'Super Admin Platform Controls',
+          'Platform-Wide Analytics & Price Monitoring',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        Card(
+          color: const Color(0xFFF0FDFA),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Catalog Medicines: ${db.medicines.length} • Total Inventory Listings: ${db.listings.length}',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Monitored Prices (${priceStats['pricedCount']}): Min ETB ${(priceStats['minPrice'] as double).toStringAsFixed(2)} • Avg ETB ${(priceStats['avgPrice'] as double).toStringAsFixed(2)} • Max ETB ${(priceStats['maxPrice'] as double).toStringAsFixed(2)}',
+                  style: const TextStyle(fontSize: 12, color: Color(0xFF0F766E)),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.inventory_2_outlined, size: 16),
+                  label: const Text('Inspect All Pharmacy Inventory & Prices'),
+                  onPressed: () => _showAllInventoryDialog(),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+
+        const Text(
+          'System Settings',
           style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
@@ -531,23 +570,32 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               SwitchListTile(
                 title: const Text('Require Email OTP Verification', style: TextStyle(fontSize: 14)),
                 subtitle: const Text('Enforce 6-digit SMTP verification during registration'),
-                value: _requireEmailOtp,
+                value: db.requireEmailOtp,
                 activeColor: const Color(0xFF0F766E),
-                onChanged: (val) => setState(() => _requireEmailOtp = val),
+                onChanged: (val) {
+                  db.updateSystemSettings(actingUser: actingUser, requireEmailOtp: val);
+                  setState(() {});
+                },
               ),
               const Divider(height: 1),
               ListTile(
                 title: const Text('Listing Freshness Threshold', style: TextStyle(fontSize: 14)),
-                subtitle: Text('Show warning on listings older than $_freshnessHours hours'),
+                subtitle: Text('Show warning on listings older than ${db.freshnessThresholdHours} hours'),
                 trailing: DropdownButton<int>(
-                  value: _freshnessHours,
+                  value: db.freshnessThresholdHours,
                   items: const [
                     DropdownMenuItem(value: 24, child: Text('24h')),
                     DropdownMenuItem(value: 48, child: Text('48h')),
                     DropdownMenuItem(value: 72, child: Text('72h')),
                   ],
                   onChanged: (v) {
-                    if (v != null) setState(() => _freshnessHours = v);
+                    if (v != null) {
+                      db.updateSystemSettings(
+                        actingUser: actingUser,
+                        freshnessThresholdHours: v,
+                      );
+                      setState(() {});
+                    }
                   },
                 ),
               ),
@@ -555,44 +603,321 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           ),
         ),
         const SizedBox(height: 16),
+
         Text(
-          'Managed Roles & Accounts (${demoAccounts.length})',
+          'Users & Permissions (${users.length})',
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 8),
-        ...demoAccounts.map(
-          (u) => Card(
+        ...users.map((u) {
+          final isSuspended = widget.authService.isUserSuspended(u.id);
+          return Card(
             margin: const EdgeInsets.only(bottom: 8),
-            child: ListTile(
-              dense: true,
-              leading: const CircleAvatar(
-                backgroundColor: Color(0xFFCCFBF1),
-                child: Icon(Icons.person_outline, color: Color(0xFF0F766E), size: 18),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                children: [
+                  const CircleAvatar(
+                    backgroundColor: Color(0xFFCCFBF1),
+                    child: Icon(Icons.person_outline, color: Color(0xFF0F766E), size: 18),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          u.displayName,
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 13,
+                            decoration: isSuspended ? TextDecoration.lineThrough : null,
+                          ),
+                        ),
+                        Text(u.email, style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                      ],
+                    ),
+                  ),
+                  DropdownButton<UserRole>(
+                    value: u.role,
+                    underline: const SizedBox.shrink(),
+                    style: const TextStyle(fontSize: 11.5, color: Colors.black87),
+                    items: UserRole.values
+                        .where((r) => r != UserRole.visitor)
+                        .map((r) => DropdownMenuItem(value: r, child: Text(r.shortName)))
+                        .toList(),
+                    onChanged: u.id == actingUser.id
+                        ? null
+                        : (newRole) {
+                            if (newRole != null) {
+                              widget.authService.updateUserRole(
+                                userId: u.id,
+                                newRole: newRole,
+                                actingUser: actingUser,
+                              );
+                              setState(() {});
+                            }
+                          },
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      isSuspended ? Icons.lock_open : Icons.block,
+                      size: 18,
+                      color: isSuspended ? const Color(0xFF0F766E) : Colors.red.shade700,
+                    ),
+                    tooltip: isSuspended ? 'Activate User' : 'Suspend User',
+                    onPressed: u.id == actingUser.id
+                        ? null
+                        : () {
+                            widget.authService.toggleUserSuspension(
+                              userId: u.id,
+                              actingUser: actingUser,
+                            );
+                            setState(() {});
+                          },
+                  ),
+                ],
               ),
-              title: Text(u.displayName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-              subtitle: Text('${u.email} • ${u.role.displayName}', style: const TextStyle(fontSize: 11.5)),
             ),
-          ),
-        ),
+          );
+        }),
         const SizedBox(height: 16),
+
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Central Medicine Catalog (${db.medicines.length})',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+            ),
+            ElevatedButton.icon(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0F766E),
+                foregroundColor: Colors.white,
+                visualDensity: VisualDensity.compact,
+              ),
+              icon: const Icon(Icons.add, size: 16),
+              label: const Text('Add Medicine'),
+              onPressed: () => _showAddCatalogMedicineDialog(),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+
         Text(
-          'Configured Addis Ababa Sub-Cities (${subCities.length})',
+          'Medicine Categories (${categories.length})',
           style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _categoryController,
+                decoration: const InputDecoration(
+                  hintText: 'Add category...',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            ElevatedButton(
+              onPressed: () {
+                if (db.addCategory(
+                  name: _categoryController.text,
+                  actingUser: actingUser,
+                )) {
+                  _categoryController.clear();
+                  setState(() {});
+                }
+              },
+              child: const Text('Add'),
+            ),
+          ],
         ),
         const SizedBox(height: 8),
         Wrap(
-          spacing: 8,
+          spacing: 6,
+          runSpacing: 6,
+          children: categories
+              .map(
+                (cat) => Chip(
+                  label: Text(cat, style: const TextStyle(fontSize: 11.5)),
+                  onDeleted: () {
+                    db.removeCategory(name: cat, actingUser: actingUser);
+                    setState(() {});
+                  },
+                ),
+              )
+              .toList(),
+        ),
+        const SizedBox(height: 16),
+
+        Text(
+          'Sub-Cities & Locations (${subCities.length})',
+          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: _subCityController,
+                decoration: const InputDecoration(
+                  hintText: 'Add sub-city / location...',
+                  border: OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            ElevatedButton(
+              onPressed: () {
+                if (location.addArea(_subCityController.text)) {
+                  _subCityController.clear();
+                  setState(() {});
+                }
+              },
+              child: const Text('Add'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
           runSpacing: 6,
           children: subCities
               .map(
                 (city) => Chip(
-                  label: Text(city, style: const TextStyle(fontSize: 12)),
+                  label: Text(city, style: const TextStyle(fontSize: 11.5)),
                   backgroundColor: const Color(0xFFF0FDFA),
+                  onDeleted: () {
+                    location.removeArea(city);
+                    setState(() {});
+                  },
                 ),
               )
               .toList(),
         ),
       ],
+    );
+  }
+
+  void _showAllInventoryDialog() {
+    final listings = widget.dbService.listings;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('All Pharmacy Inventory (${listings.length})'),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: 360,
+          child: ListView.builder(
+            itemCount: listings.length,
+            itemBuilder: (_, idx) {
+              final l = listings[idx];
+              final med = widget.dbService.getMedicine(l.medicineId);
+              final pharm = widget.dbService.getPharmacy(l.pharmacyId);
+              return ListTile(
+                dense: true,
+                title: Text('${med?.genericName ?? l.medicineId} • ${pharm?.name ?? l.pharmacyId}'),
+                subtitle: Text(
+                  'Status: ${l.status.displayName} • Qty: ${l.quantity}${l.price != null ? " • ETB ${l.price!.toStringAsFixed(2)}" : ""}',
+                ),
+              );
+            },
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close')),
+        ],
+      ),
+    );
+  }
+
+  void _showAddCatalogMedicineDialog() {
+    final genericCtrl = TextEditingController();
+    final brandCtrl = TextEditingController();
+    final strengthCtrl = TextEditingController();
+    final formCtrl = TextEditingController(text: 'Tablet');
+    final mfgCtrl = TextEditingController();
+    String selectedCat = widget.dbService.categories.first;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Add Central Catalog Medicine'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: genericCtrl,
+                  decoration: const InputDecoration(labelText: 'Generic Name *', isDense: true),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: brandCtrl,
+                  decoration: const InputDecoration(labelText: 'Brand Name *', isDense: true),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: strengthCtrl,
+                  decoration: const InputDecoration(labelText: 'Strength (e.g. 500 mg) *', isDense: true),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: formCtrl,
+                  decoration: const InputDecoration(labelText: 'Dosage Form *', isDense: true),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: mfgCtrl,
+                  decoration: const InputDecoration(labelText: 'Manufacturer *', isDense: true),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  value: selectedCat,
+                  isExpanded: true,
+                  decoration: const InputDecoration(labelText: 'Category', isDense: true),
+                  items: widget.dbService.categories
+                      .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setDialogState(() => selectedCat = v);
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF0F766E),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () {
+                if (genericCtrl.text.trim().isEmpty || brandCtrl.text.trim().isEmpty) return;
+                widget.dbService.addCatalogMedicine(
+                  actingUser: widget.authService.currentUser,
+                  genericName: genericCtrl.text,
+                  brandName: brandCtrl.text,
+                  strength: strengthCtrl.text.isEmpty ? 'Standard' : strengthCtrl.text,
+                  dosageForm: formCtrl.text.isEmpty ? 'Tablet' : formCtrl.text,
+                  manufacturer: mfgCtrl.text.isEmpty ? 'EPHARM' : mfgCtrl.text,
+                  category: selectedCat,
+                );
+                Navigator.pop(ctx);
+                setState(() {});
+              },
+              child: const Text('Add'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

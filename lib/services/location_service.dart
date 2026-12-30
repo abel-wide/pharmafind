@@ -58,6 +58,22 @@ class LocationService {
     }
   }
 
+  bool addArea(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || availableAreas.contains(trimmed)) return false;
+    availableAreas.add(trimmed);
+    return true;
+  }
+
+  bool removeArea(String name) {
+    if (name == 'All Areas') return false;
+    final removed = availableAreas.remove(name);
+    if (removed && _currentSelectedArea == name) {
+      _currentSelectedArea = 'All Areas';
+    }
+    return removed;
+  }
+
   void toggleGpsSimulation(bool enable) {
     _useGpsSimulation = enable;
   }

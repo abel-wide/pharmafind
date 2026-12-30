@@ -66,9 +66,47 @@ class AuthService extends ChangeNotifier {
   );
 
   User _currentUser = visitorUser;
+  final List<User> _managedUsers = [
+    superAdminUser,
+    adminUser,
+    pharmacyRepUser,
+    reviewerUser,
+    customerUser,
+  ];
+  final Set<String> _suspendedUserIds = {};
 
   User get currentUser => _currentUser;
   bool get isAuthenticated => _currentUser.role != UserRole.visitor;
+  List<User> get managedUsers => List.unmodifiable(_managedUsers);
+
+  bool isUserSuspended(String userId) => _suspendedUserIds.contains(userId);
+
+  bool updateUserRole({
+    required String userId,
+    required UserRole newRole,
+    required User actingUser,
+  }) {
+    if (!actingUser.isSuperAdmin) return false;
+    final idx = _managedUsers.indexWhere((u) => u.id == userId);
+    if (idx == -1) return false;
+    _managedUsers[idx] = _managedUsers[idx].copyWith(role: newRole);
+    notifyListeners();
+    return true;
+  }
+
+  bool toggleUserSuspension({
+    required String userId,
+    required User actingUser,
+  }) {
+    if (!actingUser.isSuperAdmin || userId == actingUser.id) return false;
+    if (_suspendedUserIds.contains(userId)) {
+      _suspendedUserIds.remove(userId);
+    } else {
+      _suspendedUserIds.add(userId);
+    }
+    notifyListeners();
+    return true;
+  }
 
   /// Quick role switcher for testing and prototype evaluation
   void switchDemoRole(UserRole targetRole) {

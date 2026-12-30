@@ -25,11 +25,33 @@ class DatabaseService extends ChangeNotifier {
   final List<MedicineReservation> _reservations = [];
   final List<AppNotification> _notifications = [];
   final List<PharmacyReview> _reviews = [];
+  final List<String> _categories = [
+    'Antibiotics',
+    'Analgesics',
+    'Antidiabetic',
+    'Respiratory',
+    'Gastrointestinal',
+    'Antihistamine',
+    'Cardiovascular',
+    'Painkillers',
+    'Vitamins & Supplements',
+    'Antihypertensive Drugs',
+    'Skin Care Medicines',
+    'Eye & Ear Drops',
+    'First Aid Medicines',
+    'Other Medicines',
+  ];
+
+  bool _requireEmailOtp = true;
+  int _freshnessThresholdHours = 48;
 
   // Getters
   List<Pharmacy> get pharmacies => List.unmodifiable(_pharmacies);
   List<MedicineProduct> get medicines => List.unmodifiable(_medicines);
   List<PharmacyListing> get listings => List.unmodifiable(_listings);
+  List<String> get categories => List.unmodifiable(_categories);
+  bool get requireEmailOtp => _requireEmailOtp;
+  int get freshnessThresholdHours => _freshnessThresholdHours;
   List<InformationReport> get reports => List.unmodifiable(_reports);
   List<SavedItem> get savedItems => List.unmodifiable(_savedItems);
   List<ActivityLog> get activityLogs =>
@@ -762,6 +784,121 @@ class DatabaseService extends ChangeNotifier {
     _reviews.add(review);
     notifyListeners();
     return review;
+  }
+
+  // --- Super Admin Platform Management ---
+
+  void updateSystemSettings({
+    required User actingUser,
+    bool? requireEmailOtp,
+    int? freshnessThresholdHours,
+  }) {
+    if (!actingUser.isSuperAdmin) return;
+    if (requireEmailOtp != null) _requireEmailOtp = requireEmailOtp;
+    if (freshnessThresholdHours != null) {
+      _freshnessThresholdHours = freshnessThresholdHours;
+    }
+    _logActivity(
+      userId: actingUser.id,
+      userDisplayName: actingUser.displayName,
+      actionType: 'SETTINGS_UPDATED',
+      description:
+          'Updated system settings (OTP: $_requireEmailOtp, Freshness: ${_freshnessThresholdHours}h).',
+    );
+    notifyListeners();
+  }
+
+  bool addCategory({required String name, required User actingUser}) {
+    if (!actingUser.isAdmin) return false;
+    final trimmed = name.trim();
+    if (trimmed.isEmpty || _categories.contains(trimmed)) return false;
+    _categories.add(trimmed);
+    _logActivity(
+      userId: actingUser.id,
+      userDisplayName: actingUser.displayName,
+      actionType: 'CATEGORY_ADDED',
+      description: 'Added medicine category "$trimmed".',
+    );
+    notifyListeners();
+    return true;
+  }
+
+  bool removeCategory({required String name, required User actingUser}) {
+    if (!actingUser.isSuperAdmin) return false;
+    final removed = _categories.remove(name);
+    if (removed) {
+      _logActivity(
+        userId: actingUser.id,
+        userDisplayName: actingUser.displayName,
+        actionType: 'CATEGORY_REMOVED',
+        description: 'Removed medicine category "$name".',
+      );
+      notifyListeners();
+    }
+    return removed;
+  }
+
+  MedicineProduct? addCatalogMedicine({
+    required User actingUser,
+    required String genericName,
+    required String brandName,
+    required String strength,
+    required String dosageForm,
+    required String manufacturer,
+    required String category,
+    String? countryOfOrigin,
+    String? description,
+  }) {
+    if (!actingUser.isAdmin) return null;
+    final product = MedicineProduct(
+      id: 'med_${DateTime.now().millisecondsSinceEpoch}',
+      genericName: genericName.trim(),
+      brandName: brandName.trim(),
+      strength: strength.trim(),
+      dosageForm: dosageForm.trim(),
+      manufacturer: manufacturer.trim(),
+      manufacturingCountry: countryOfOrigin?.trim().isEmpty ?? true
+          ? null
+          : countryOfOrigin!.trim(),
+      educationalDescription: description?.trim().isEmpty ?? true
+          ? 'Approved catalog entry managed by platform administration.'
+          : description!.trim(),
+      educationalSource: 'Central Medicine Catalog',
+      educationalReviewStatus: ReviewStatus.approved,
+      category: category,
+      createdAt: DateTime.now(),
+    );
+    _medicines.add(product);
+    _logActivity(
+      userId: actingUser.id,
+      userDisplayName: actingUser.displayName,
+      actionType: 'CATALOG_MEDICINE_ADDED',
+      description: 'Added ${product.genericName} (${product.strength}) to central catalog.',
+    );
+    notifyListeners();
+    return product;
+  }
+
+  Map<String, dynamic> getPriceMonitoringSummary() {
+    final priced = _listings.where((l) => l.price != null).toList();
+    if (priced.isEmpty) {
+      return {'minPrice': 0.0, 'maxPrice': 0.0, 'avgPrice': 0.0, 'pricedCount': 0};
+    }
+    double minP = priced.first.price!;
+    double maxP = priced.first.price!;
+    double sum = 0;
+    for (final l in priced) {
+      final p = l.price!;
+      if (p < minP) minP = p;
+      if (p > maxP) maxP = p;
+      sum += p;
+    }
+    return {
+      'minPrice': minP,
+      'maxPrice': maxP,
+      'avgPrice': sum / priced.length,
+      'pricedCount': priced.length,
+    };
   }
 
   void _logActivity({
