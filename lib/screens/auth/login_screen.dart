@@ -18,6 +18,13 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
+
   void _loginWithForm() {
     final email = _emailController.text.trim();
     if (email.isEmpty) {
@@ -84,6 +91,7 @@ class _LoginScreenState extends State<LoginScreen> {
               keyboardType: TextInputType.emailAddress,
               decoration: InputDecoration(
                 labelText: lang.t('email_label'),
+                hintText: 'name@example.com',
                 border: const OutlineInputBorder(),
                 prefixIcon: const Icon(Icons.email_outlined),
               ),
@@ -95,7 +103,7 @@ class _LoginScreenState extends State<LoginScreen> {
               decoration: InputDecoration(
                 labelText: lang.t('password_label'),
                 border: const OutlineInputBorder(),
-                prefixIcon: const Icon(Icons.key_outlined),
+                prefixIcon: const Icon(Icons.lock_outline),
                 suffixIcon: IconButton(
                   icon: Icon(
                     _obscurePassword

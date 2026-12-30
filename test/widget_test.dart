@@ -108,12 +108,14 @@ void main() {
     await tester.pump();
     expect(find.byIcon(Icons.visibility_outlined), findsNWidgets(2));
 
-    // LoginScreen has Password toggle
+    // LoginScreen has Password toggle and consistent lock_outline icon
     await tester.pumpWidget(
       MaterialApp(home: LoginScreen(authService: authService)),
     );
     await tester.pumpAndSettle();
 
+    expect(find.byIcon(Icons.lock_outline), findsAtLeastNWidgets(1));
+    expect(find.byIcon(Icons.key_outlined), findsNothing);
     expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
     await tester.tap(find.byIcon(Icons.visibility_off_outlined));
     await tester.pump();
