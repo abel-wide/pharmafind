@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../services/language_service.dart';
+import '../widgets/language_selector_button.dart';
 import 'splash_welcome_screen.dart';
 
 class AnimatedSplashScreen extends StatefulWidget {
@@ -87,26 +88,12 @@ class _AnimatedSplashScreenState extends State<AnimatedSplashScreen>
         child: SafeArea(
           child: Column(
             children: [
-              // Language switch button
-              Align(
+              // i18n Language Selector
+              const Align(
                 alignment: Alignment.topRight,
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 12, right: 16),
-                  child: TextButton.icon(
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.white,
-                      backgroundColor: Colors.white.withValues(alpha: 0.15),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                    ),
-                    onPressed: _lang.toggleLanguage,
-                    icon: const Icon(Icons.language, size: 16),
-                    label: Text(
-                      _lang.isAmharic ? 'English' : 'አማርኛ',
-                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
-                    ),
-                  ),
+                  padding: EdgeInsets.only(top: 12, right: 16),
+                  child: LanguageSelectorButton(compact: true, darkSurface: true),
                 ),
               ),
               const Spacer(flex: 2),

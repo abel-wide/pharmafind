@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 
 enum AppLanguage {
   english,
@@ -7,20 +9,39 @@ enum AppLanguage {
 
 extension AppLanguageExtension on AppLanguage {
   String get code => this == AppLanguage.english ? 'en' : 'am';
+  String get badgeCode => this == AppLanguage.english ? 'EN' : 'AM';
   String get shortLabel => this == AppLanguage.english ? 'EN' : 'አማ';
   String get displayName => this == AppLanguage.english ? 'English' : 'አማርኛ';
 }
 
-/// Centralized bilingual (English & Amharic) localization service.
+/// Centralized i18n localization service backed by assets/i18n/*.json.
 class LanguageService extends ChangeNotifier {
   static final LanguageService _instance = LanguageService._internal();
   factory LanguageService() => _instance;
   LanguageService._internal();
 
   AppLanguage _currentLanguage = AppLanguage.english;
+  Map<String, String> _enMap = {};
+  Map<String, String> _amMap = {};
+  bool _loaded = false;
 
   AppLanguage get currentLanguage => _currentLanguage;
   bool get isAmharic => _currentLanguage == AppLanguage.amharic;
+  bool get isLoaded => _loaded;
+
+  /// Load i18n JSON bundles from assets/i18n/en.json and assets/i18n/am.json.
+  Future<void> loadI18n() async {
+    try {
+      final enJson = await rootBundle.loadString('assets/i18n/en.json');
+      final amJson = await rootBundle.loadString('assets/i18n/am.json');
+      _enMap = Map<String, String>.from(json.decode(enJson) as Map);
+      _amMap = Map<String, String>.from(json.decode(amJson) as Map);
+      _loaded = true;
+      notifyListeners();
+    } catch (_) {
+      // Fallback to embedded translations if asset bundle is unavailable.
+    }
+  }
 
   void setLanguage(AppLanguage language) {
     if (_currentLanguage != language) {
@@ -38,6 +59,11 @@ class LanguageService extends ChangeNotifier {
 
   /// Translate a key into the currently selected language.
   String t(String key) {
+    if (_loaded) {
+      final activeMap = isAmharic ? _amMap : _enMap;
+      if (activeMap.containsKey(key)) return activeMap[key]!;
+      if (_enMap.containsKey(key)) return _enMap[key]!;
+    }
     final entry = _translations[key];
     if (entry == null) return key;
     return isAmharic ? (entry['am'] ?? entry['en'] ?? key) : (entry['en'] ?? key);
@@ -46,6 +72,11 @@ class LanguageService extends ChangeNotifier {
   static const Map<String, Map<String, String>> _translations = {
     // App & Navigation
     'app_name': {'en': 'PharmaFind', 'am': 'መድኃኒት መፈለጊያ'},
+    'select_language': {'en': 'Select language', 'am': 'ቋንቋ ይምረጡ'},
+    'choose_preferred_language': {
+      'en': 'Choose your preferred language',
+      'am': 'የሚመርጡትን ቋንቋ ይምረጡ'
+    },
     'app_subtitle': {
       'en': 'Pharmacy & Medicine Discovery',
       'am': 'የፋርማሲ እና የመድኃኒት መፈለጊያ'

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import '../main.dart';
 import '../services/language_service.dart';
+import '../widgets/language_selector_button.dart';
 
 class SplashWelcomeScreen extends StatefulWidget {
   const SplashWelcomeScreen({super.key});
@@ -42,29 +43,10 @@ class _SplashWelcomeScreenState extends State<SplashWelcomeScreen> {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Language Toggle Pill (English / አማርኛ)
-                  Align(
+                  // i18n Language Selector Popover (English / አማርኛ)
+                  const Align(
                     alignment: Alignment.topRight,
-                    child: SegmentedButton<AppLanguage>(
-                      segments: const [
-                        ButtonSegment<AppLanguage>(
-                          value: AppLanguage.english,
-                          label: Text('English', style: TextStyle(fontSize: 12)),
-                        ),
-                        ButtonSegment<AppLanguage>(
-                          value: AppLanguage.amharic,
-                          label: Text('አማርኛ', style: TextStyle(fontSize: 12)),
-                        ),
-                      ],
-                      selected: {_lang.currentLanguage},
-                      onSelectionChanged: (selection) {
-                        _lang.setLanguage(selection.first);
-                      },
-                      style: const ButtonStyle(
-                        visualDensity: VisualDensity.compact,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                    ),
+                    child: LanguageSelectorButton(),
                   ),
 
                   const SizedBox(height: 16),

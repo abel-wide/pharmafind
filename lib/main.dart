@@ -14,8 +14,9 @@ import 'screens/customer/saved_items_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/animated_splash_screen.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await LanguageService().loadI18n();
   runApp(const PharmaFindApp());
 }
 

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
 import '../services/language_service.dart';
+import 'language_selector_button.dart';
 
 class RoleSwitcherBar extends StatelessWidget {
   final AuthService authService;
@@ -91,33 +92,7 @@ class RoleSwitcherBar extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 6),
-          InkWell(
-            onTap: lang.toggleLanguage,
-            borderRadius: BorderRadius.circular(14),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0xFF0F766E),
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.tealAccent.withValues(alpha: 0.5)),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.language, size: 13, color: Colors.white),
-                  const SizedBox(width: 4),
-                  Text(
-                    lang.isAmharic ? 'አማ | EN' : 'EN | አማ',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
+          const LanguageSelectorButton(compact: true, darkSurface: true),
         ],
       ),
     );
