@@ -5,15 +5,42 @@ class LocationService {
   factory LocationService() => _instance;
   LocationService._internal();
 
-  /// Standard areas for manual selection (FR-16: manual area selection)
+  /// Standard Addis Ababa sub-cities for manual selection (FR-16: manual area selection)
   final List<String> availableAreas = [
     'All Areas',
-    'Downtown / City Center',
-    'Medical District',
-    'Uptown Suburbs',
-    'West Valley',
-    'East Side Commercial Hub',
+    'Addis Ketema',
+    'Akaki Kality',
+    'Arada',
+    'Bole',
+    'Gullele',
+    'Kirkos',
+    'Kolfe Keranio',
+    'Lemi Kura',
+    'Lideta',
+    'Nifas Silk-Lafto',
+    'Yeka',
   ];
+
+  static const Map<String, String> _amharicAreaNames = {
+    'All Areas': 'ሁሉም አካባቢዎች',
+    'Addis Ketema': 'አዲስ ከተማ',
+    'Akaki Kality': 'አቃቂ ቃሊቲ',
+    'Arada': 'አራዳ',
+    'Bole': 'ቦሌ',
+    'Gullele': 'ጉለሌ',
+    'Kirkos': 'ቂርቆስ',
+    'Kolfe Keranio': 'ኮልፌ ቀራንዮ',
+    'Lemi Kura': 'ለሚ ኩራ',
+    'Lideta': 'ልደታ',
+    'Nifas Silk-Lafto': 'ንፋስ ስልክ ላፍቶ',
+    'Yeka': 'የካ',
+  };
+
+  /// Returns pure Amharic name when [isAmharic] is true, or pure English otherwise.
+  String localizedArea(String area, {required bool isAmharic}) {
+    if (!isAmharic) return area;
+    return _amharicAreaNames[area] ?? area;
+  }
 
   String _currentSelectedArea = 'All Areas';
   bool _useGpsSimulation = true;

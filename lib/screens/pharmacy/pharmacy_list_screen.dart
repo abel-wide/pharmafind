@@ -99,7 +99,15 @@ class _PharmacyListScreenState extends State<PharmacyListScreen> {
                       isExpanded: true,
                       style: const TextStyle(fontSize: 13, color: Colors.black87),
                       items: widget.locationService.availableAreas.map((area) {
-                        return DropdownMenuItem(value: area, child: Text(area));
+                        return DropdownMenuItem(
+                          value: area,
+                          child: Text(
+                            widget.locationService.localizedArea(
+                              area,
+                              isAmharic: LanguageService().isAmharic,
+                            ),
+                          ),
+                        );
                       }).toList(),
                       onChanged: (area) {
                         if (area != null) {

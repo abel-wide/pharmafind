@@ -141,7 +141,15 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
                         icon: const Icon(Icons.location_on, size: 16, color: Color(0xFF0F766E)),
                         style: const TextStyle(fontSize: 12, color: Colors.black87),
                         items: widget.locationService.availableAreas.map((area) {
-                          return DropdownMenuItem(value: area, child: Text(area));
+                          return DropdownMenuItem(
+                            value: area,
+                            child: Text(
+                              widget.locationService.localizedArea(
+                                area,
+                                isAmharic: LanguageService().isAmharic,
+                              ),
+                            ),
+                          );
                         }).toList(),
                         onChanged: (area) {
                           if (area != null) {

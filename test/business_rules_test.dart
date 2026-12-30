@@ -114,13 +114,22 @@ void main() {
     });
 
     test('Test 7 [FR-16]: Manual area selection functions without GPS', () {
-      expect(location.availableAreas.contains('Downtown / City Center'), isTrue);
-      location.setSelectedArea('Medical District');
-      expect(location.currentSelectedArea, equals('Medical District'));
+      expect(location.availableAreas.contains('Addis Ketema'), isTrue);
+      expect(location.availableAreas.contains('Bole'), isTrue);
+      expect(
+        location.localizedArea('Addis Ketema', isAmharic: true),
+        equals('አዲስ ከተማ'),
+      );
+      expect(
+        location.localizedArea('Addis Ketema', isAmharic: false),
+        equals('Addis Ketema'),
+      );
+      location.setSelectedArea('Lideta');
+      expect(location.currentSelectedArea, equals('Lideta'));
 
-      final filteredPharmacies = db.getActivePharmacies(areaFilter: 'Medical District');
+      final filteredPharmacies = db.getActivePharmacies(areaFilter: 'Lideta');
       for (final p in filteredPharmacies) {
-        expect(p.area, equals('Medical District'));
+        expect(p.area, equals('Lideta'));
       }
     });
 

@@ -107,7 +107,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 72),
                     child: Text(
-                      widget.locationService.currentSelectedArea.split(' ').first,
+                      widget.locationService
+                          .localizedArea(
+                            widget.locationService.currentSelectedArea,
+                            isAmharic: lang.isAmharic,
+                          )
+                          .split(' ')
+                          .first,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
                     ),
@@ -120,9 +126,11 @@ class _HomeScreenState extends State<HomeScreen> {
               setState(() {
                 widget.locationService.setSelectedArea(area);
               });
+              final label = widget.locationService
+                  .localizedArea(area, isAmharic: lang.isAmharic);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text('${lang.t('area_filtered_to')} $area'),
+                  content: Text('${lang.t('area_filtered_to')} $label'),
                   duration: const Duration(seconds: 1),
                 ),
               );
@@ -130,6 +138,8 @@ class _HomeScreenState extends State<HomeScreen> {
             itemBuilder: (context) {
               return widget.locationService.availableAreas.map((area) {
                 final isSelected = area == widget.locationService.currentSelectedArea;
+                final label = widget.locationService
+                    .localizedArea(area, isAmharic: lang.isAmharic);
                 return PopupMenuItem(
                   value: area,
                   child: Row(
@@ -140,7 +150,7 @@ class _HomeScreenState extends State<HomeScreen> {
                         color: isSelected ? const Color(0xFF0F766E) : Colors.grey,
                       ),
                       const SizedBox(width: 8),
-                      Text(area, style: TextStyle(fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
+                      Text(label, style: TextStyle(fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
                     ],
                   ),
                 );

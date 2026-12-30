@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
 import '../../services/database_service.dart';
+import '../../services/language_service.dart';
 import '../../services/location_service.dart';
 
 class PharmacyRegistrationScreen extends StatefulWidget {
@@ -47,7 +48,7 @@ class _PharmacyRegistrationScreenState extends State<PharmacyRegistrationScreen>
     super.initState();
     _selectedArea = widget.locationService.availableAreas.firstWhere(
       (a) => a != 'All Areas',
-      orElse: () => 'Downtown / City Center',
+      orElse: () => 'Addis Ketema',
     );
   }
 
@@ -200,7 +201,17 @@ class _PharmacyRegistrationScreenState extends State<PharmacyRegistrationScreen>
                 ),
                 items: widget.locationService.availableAreas
                     .where((a) => a != 'All Areas')
-                    .map((area) => DropdownMenuItem(value: area, child: Text(area)))
+                    .map(
+                      (area) => DropdownMenuItem(
+                        value: area,
+                        child: Text(
+                          widget.locationService.localizedArea(
+                            area,
+                            isAmharic: LanguageService().isAmharic,
+                          ),
+                        ),
+                      ),
+                    )
                     .toList(),
                 onChanged: (val) {
                   if (val != null) {
