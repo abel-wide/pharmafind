@@ -641,6 +641,81 @@ class DatabaseService extends ChangeNotifier {
         category: 'Cardiovascular',
         createdAt: now.subtract(const Duration(days: 75)),
       ),
+      MedicineProduct(
+        id: 'med_11',
+        genericName: 'Diclofenac Sodium',
+        brandName: 'Voltaren',
+        strength: '50 mg',
+        dosageForm: 'Tablet',
+        manufacturer: 'Novartis',
+        manufacturingCountry: 'Switzerland',
+        educationalDescription:
+            'Non-steroidal anti-inflammatory painkiller used to relieve joint, muscle, and post-operative pain.',
+        educationalSource: 'WHO Essential Medicines List',
+        educationalReviewStatus: ReviewStatus.approved,
+        category: 'Painkillers',
+        createdAt: now.subtract(const Duration(days: 30)),
+      ),
+      MedicineProduct(
+        id: 'med_12',
+        genericName: 'Ascorbic Acid + Zinc',
+        brandName: 'Vitamin C Complex',
+        strength: '500 mg / 10 mg',
+        dosageForm: 'Tablet',
+        manufacturer: 'Julphar',
+        manufacturingCountry: 'UAE',
+        educationalDescription:
+            'Essential vitamin and mineral supplement supporting immune function and tissue repair.',
+        educationalSource: 'National Nutritional Guidelines',
+        educationalReviewStatus: ReviewStatus.approved,
+        category: 'Vitamins & Supplements',
+        createdAt: now.subtract(const Duration(days: 28)),
+      ),
+      MedicineProduct(
+        id: 'med_13',
+        genericName: 'Amlodipine Besylate',
+        brandName: 'Norvasc',
+        strength: '5 mg',
+        dosageForm: 'Tablet',
+        manufacturer: 'Pfizer',
+        manufacturingCountry: 'Germany',
+        educationalDescription:
+            'Calcium channel blocker antihypertensive medication used to manage high blood pressure.',
+        educationalSource: 'Cardiovascular Care Standards',
+        educationalReviewStatus: ReviewStatus.approved,
+        category: 'Antihypertensive Drugs',
+        createdAt: now.subtract(const Duration(days: 25)),
+      ),
+      MedicineProduct(
+        id: 'med_14',
+        genericName: 'Hydrocortisone Cream',
+        brandName: 'Cortaid',
+        strength: '1%',
+        dosageForm: 'Cream',
+        manufacturer: 'EPHARM',
+        manufacturingCountry: 'Ethiopia',
+        educationalDescription:
+            'Topical corticosteroid used to reduce skin redness, itching, and mild inflammatory rashes.',
+        educationalSource: 'Dermatology Care Reference',
+        educationalReviewStatus: ReviewStatus.approved,
+        category: 'Skin Care Medicines',
+        createdAt: now.subtract(const Duration(days: 20)),
+      ),
+      MedicineProduct(
+        id: 'med_15',
+        genericName: 'Ciprofloxacin Ophthalmic',
+        brandName: 'Ciloxan Drops',
+        strength: '0.3%',
+        dosageForm: 'Drops',
+        manufacturer: 'Alcon',
+        manufacturingCountry: 'Belgium',
+        educationalDescription:
+            'Sterile antibiotic eye and ear drops used for bacterial conjunctivitis and outer ear infections.',
+        educationalSource: 'Ophthalmic Formulary Guide',
+        educationalReviewStatus: ReviewStatus.approved,
+        category: 'Eye & Ear Drops',
+        createdAt: now.subtract(const Duration(days: 15)),
+      ),
     ]);
 
     // 2. Pharmacies (55 approved pharmacies across all 11 Addis Ababa sub-cities + 2 test cases)
@@ -1682,7 +1757,21 @@ class DatabaseService extends ChangeNotifier {
     ]);
 
     // Populate baseline essential-medicine listings for pharmacies 6..55 across all 11 sub-cities
-    const baselineMedIds = ['med_1', 'med_2', 'med_3', 'med_4', 'med_5', 'med_6', 'med_7', 'med_8'];
+    const baselineMedIds = [
+      'med_1',
+      'med_2',
+      'med_3',
+      'med_4',
+      'med_5',
+      'med_6',
+      'med_7',
+      'med_8',
+      'med_11',
+      'med_12',
+      'med_13',
+      'med_14',
+      'med_15',
+    ];
     for (int i = 6; i <= 55; i++) {
       final medA = baselineMedIds[(i - 1) % baselineMedIds.length];
       final medB = baselineMedIds[(i + 2) % baselineMedIds.length];

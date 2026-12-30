@@ -52,6 +52,11 @@ class _MedicineSearchScreenState extends State<MedicineSearchScreen> {
     'Gastrointestinal',
     'Antihistamine',
     'Cardiovascular',
+    'Painkillers',
+    'Vitamins & Supplements',
+    'Antihypertensive Drugs',
+    'Skin Care Medicines',
+    'Eye & Ear Drops',
   ];
 
   @override
